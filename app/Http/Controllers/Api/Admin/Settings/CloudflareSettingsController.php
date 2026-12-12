@@ -33,7 +33,7 @@ class CloudflareSettingsController extends AdminApiController
         'zone_name' => 'example.com',
         'game_target' => 'node.example.com',
         'source' => 'database',
-        'warnings' => [],
+        'warnings' => ['Game target is proxied by Cloudflare.'],
     ];
 
     public function __construct(private CloudflareSettings $settings) {}
@@ -71,7 +71,7 @@ class CloudflareSettingsController extends AdminApiController
     }
 
     #[Endpoint('Test Cloudflare subdomain settings', 'Verifies the stored token can read the zone and warns if the game target is proxied.')]
-    #[ScribeResponse(['ok' => true, 'zone_name' => 'example.com', 'zone_status' => 'active', 'warnings' => []], description: 'Cloudflare connection verified.')]
+    #[ScribeResponse(['ok' => true, 'zone_name' => 'example.com', 'zone_status' => 'active', 'warnings' => ['Game target is proxied by Cloudflare.']], description: 'Cloudflare connection verified.')]
     public function test(TestCloudflareSettingsRequest $request): JsonResponse
     {
         $result = $this->settings->testConnection();

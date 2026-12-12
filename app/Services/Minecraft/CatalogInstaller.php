@@ -21,11 +21,16 @@ class CatalogInstaller
 
     private const int MAX_OVERRIDE_BYTES = 268435456; // 256 MiB of overrides per pack
 
+    private LoaderInstaller $loaders;
+
     public function __construct(
         private ModrinthClient $modrinth,
         private MinecraftInstaller $installer,
         private ModrinthInstallTracker $tracker,
-    ) {}
+        ?LoaderInstaller $loaders = null,
+    ) {
+        $this->loaders = $loaders ?? new LoaderInstaller($installer, new ServerStartup);
+    }
 
     /**
      * Install a plugin/mod version plus its required dependencies.
@@ -133,13 +138,13 @@ class CatalogInstaller
     }
 
     /**
-     * Install a Modrinth .mrpack: server files from the index plus overrides.
-     * The loader/Minecraft jars are not in the pack; the result reports the
-     * pack's required loader + game version so the UI can warn honestly.
+     * Install a Modrinth .mrpack: server files from the index plus overrides,
+     * then the loader the pack declares (Fabric/Quilt server jar, or the
+     * Forge/NeoForge installer bootstrap — see LoaderInstaller).
      *
-     * @return array{installed_files: int, skipped_files: int, overrides: int, backup: string|null, dependencies: array<string, string>, warnings: list<string>}
+     * @return array{installed_files: int, skipped_files: int, overrides: int, backup: string|null, dependencies: array<string, string>, warnings: list<string>, loader: array<string, mixed>|null}
      */
-    public function installModpack(Server $server, string $versionId, bool $backup): array
+    public function installModpack(Server $server, string $versionId, bool $backup, bool $canChangeStartup = false): array
     {
         $version = $this->modrinth->version($versionId);
         throw_unless(ModrinthClient::serverSafe($version), HttpException::class, 422, 'That modpack is client-only and cannot run on a server.');
@@ -167,6 +172,19 @@ class CatalogInstaller
                 throw_if($indexJson === false, HttpException::class, 422, 'That .mrpack has no modrinth.index.json.');
                 $index = json_decode($indexJson, true, 512, JSON_THROW_ON_ERROR);
                 throw_unless(is_array($index) && ($index['game'] ?? '') === 'minecraft', HttpException::class, 422, 'That .mrpack is not a Minecraft pack.');
+
+                $dependencies = [];
+                foreach (is_array($index['dependencies'] ?? null) ? $index['dependencies'] : [] as $key => $value) {
+                    if (is_string($key) && is_string($value)) {
+                        $dependencies[$key] = $value;
+                    }
+                }
+                // Loader plan + Java gate before touching any files, so an
+                // incompatible pack fails with the old mods still in place.
+                $loaderPlan = $this->loaders->plan($dependencies);
+                if ($loaderPlan !== null) {
+                    $this->loaders->assertJava($server, $loaderPlan['minecraft']);
+                }
 
                 $backupName = $backup ? $this->installer->backup($server, 'modpack install') : null;
 
@@ -204,12 +222,6 @@ class CatalogInstaller
 
                 $overrides = $this->extractOverrides($server, $zip);
 
-                $dependencies = [];
-                foreach (is_array($index['dependencies'] ?? null) ? $index['dependencies'] : [] as $key => $value) {
-                    if (is_string($key) && is_string($value)) {
-                        $dependencies[$key] = $value;
-                    }
-                }
                 if (isset($dependencies['minecraft'])) {
                     $this->installer->setVariable($server, 'MINECRAFT_VERSION', $dependencies['minecraft']);
                 }
@@ -220,14 +232,19 @@ class CatalogInstaller
                     null, $dependencies['minecraft'] ?? null,
                 );
 
+                // The loader jar is not inside the pack; install the one
+                // the pack declares. A loader failure is reported as a
+                // warning with the real reason — the pack files are already
+                // in, and claiming the loader worked would be fake.
                 $warnings = [];
-                $loader = array_intersect_key($dependencies, array_flip(['fabric-loader', 'quilt-loader', 'forge', 'neoforge']));
-                if ($loader !== []) {
-                    $warnings[] = 'This pack needs '.implode(', ', array_map(
-                        fn (string $k, string $v): string => $k.' '.$v,
-                        array_keys($loader),
-                        array_values($loader)
-                    )).'. The loader jar is not inside the pack — install it from Versions or your egg before starting.';
+                $loaderResult = null;
+                if ($loaderPlan !== null) {
+                    try {
+                        $loaderResult = $this->loaders->install($server, $loaderPlan, $canChangeStartup);
+                        $warnings[] = $loaderResult['message'];
+                    } catch (Throwable $exception) {
+                        $warnings[] = 'Pack files installed, but the '.$loaderPlan['loader'].' loader '.$loaderPlan['version'].' could not be installed: '.$exception->getMessage().' Install the loader before starting the server.';
+                    }
                 }
 
                 return [
@@ -237,6 +254,7 @@ class CatalogInstaller
                     'backup' => $backupName,
                     'dependencies' => $dependencies,
                     'warnings' => $warnings,
+                    'loader' => $loaderResult,
                 ];
             } finally {
                 $zip->close();
@@ -434,7 +452,7 @@ class CatalogInstaller
      *
      * @return array<string, mixed>
      */
-    public function updateTracked(Server $server, string $type, string $filename, ?string $loader, ?string $gameVersion, bool $backup): array
+    public function updateTracked(Server $server, string $type, string $filename, ?string $loader, ?string $gameVersion, bool $backup, bool $canChangeStartup = false): array
     {
         $row = $this->tracker->find($server, $type, $filename);
         throw_if($row === null, HttpException::class, 422, 'That file was not installed through the panel, so its version is unknown and it cannot be auto-updated. Install it from the catalog first.');
@@ -458,7 +476,7 @@ class CatalogInstaller
             return [...$result, 'updated_from' => $row->version_number, 'updated_to' => $latest['version_number'] ?? null];
         }
         if ($type === 'modpack') {
-            $result = $this->installModpack($server, (string) $latest['id'], $backup);
+            $result = $this->installModpack($server, (string) $latest['id'], $backup, $canChangeStartup);
 
             return [...$result, 'updated_from' => $row->version_number, 'updated_to' => $latest['version_number'] ?? null];
         }

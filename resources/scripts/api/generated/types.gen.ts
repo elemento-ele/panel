@@ -3819,6 +3819,18 @@ export type ClientInstallMinecraftServerSoftwareRequest = {
      */
     confirm?: boolean;
     /**
+     * The folder. Must not be greater than 255 characters.
+     */
+    folder?: string;
+    /**
+     * The backup uuid. Must not be greater than 64 characters.
+     */
+    backup_uuid?: string;
+    /**
+     * The delete current after.
+     */
+    delete_current_after?: boolean;
+    /**
      * The require resource pack.
      */
     require_resource_pack?: boolean | null;
@@ -3877,6 +3889,18 @@ export type ClientInstallModrinthProjectRequest = {
      * The confirm.
      */
     confirm?: boolean;
+    /**
+     * The folder. Must not be greater than 255 characters.
+     */
+    folder?: string;
+    /**
+     * The backup uuid. Must not be greater than 64 characters.
+     */
+    backup_uuid?: string;
+    /**
+     * The delete current after.
+     */
+    delete_current_after?: boolean;
     /**
      * The require resource pack.
      */
@@ -3937,6 +3961,18 @@ export type ClientDeleteInstalledMinecraftJarRequest = {
      */
     confirm?: boolean;
     /**
+     * The folder. Must not be greater than 255 characters.
+     */
+    folder?: string;
+    /**
+     * The backup uuid. Must not be greater than 64 characters.
+     */
+    backup_uuid?: string;
+    /**
+     * The delete current after.
+     */
+    delete_current_after?: boolean;
+    /**
      * The require resource pack.
      */
     require_resource_pack?: boolean | null;
@@ -3995,6 +4031,18 @@ export type ClientUpdateTrackedMinecraftInstallRequest = {
      * The confirm.
      */
     confirm?: boolean;
+    /**
+     * The folder. Must not be greater than 255 characters.
+     */
+    folder?: string;
+    /**
+     * The backup uuid. Must not be greater than 64 characters.
+     */
+    backup_uuid?: string;
+    /**
+     * The delete current after.
+     */
+    delete_current_after?: boolean;
     /**
      * The require resource pack.
      */
@@ -4055,6 +4103,18 @@ export type ClientClearMinecraftResourcePackRequest = {
      */
     confirm?: boolean;
     /**
+     * The folder. Must not be greater than 255 characters.
+     */
+    folder?: string;
+    /**
+     * The backup uuid. Must not be greater than 64 characters.
+     */
+    backup_uuid?: string;
+    /**
+     * The delete current after.
+     */
+    delete_current_after?: boolean;
+    /**
      * The require resource pack.
      */
     require_resource_pack?: boolean | null;
@@ -4113,6 +4173,18 @@ export type ClientInstallMinecraftWorldFromUrlRequest = {
      * The confirm.
      */
     confirm?: boolean;
+    /**
+     * The folder. Must not be greater than 255 characters.
+     */
+    folder?: string;
+    /**
+     * The backup uuid. Must not be greater than 64 characters.
+     */
+    backup_uuid?: string;
+    /**
+     * The delete current after.
+     */
+    delete_current_after?: boolean;
     /**
      * The require resource pack.
      */
@@ -4173,6 +4245,231 @@ export type ClientInstallMinecraftWorldFromFileRequest = {
      */
     confirm?: boolean;
     /**
+     * The folder. Must not be greater than 255 characters.
+     */
+    folder?: string;
+    /**
+     * The backup uuid. Must not be greater than 64 characters.
+     */
+    backup_uuid?: string;
+    /**
+     * The delete current after.
+     */
+    delete_current_after?: boolean;
+    /**
+     * The require resource pack.
+     */
+    require_resource_pack?: boolean | null;
+};
+
+export type ClientDeletePreviousMinecraftWorldRequest = {
+    /**
+     * The software. Must not be greater than 40 characters.
+     */
+    software?: string;
+    /**
+     * The version. Must not be greater than 60 characters.
+     */
+    version?: string;
+    /**
+     * The build. Must not be greater than 60 characters.
+     */
+    build?: string | null;
+    /**
+     * The type.
+     */
+    type?: 'plugin' | 'mod' | 'modpack' | 'datapack' | 'resourcepack' | 'world';
+    /**
+     * The project id. Must not be greater than 80 characters.
+     */
+    project_id?: string;
+    /**
+     * The version id. Must not be greater than 80 characters.
+     */
+    version_id?: string;
+    /**
+     * The loader. Must not be greater than 40 characters.
+     */
+    loader?: string | null;
+    /**
+     * The game version. Must not be greater than 40 characters.
+     */
+    game_version?: string | null;
+    /**
+     * The file name. Must not be greater than 255 characters.
+     */
+    filename?: string;
+    /**
+     * The URL. Must be a valid URL. Must not be greater than 2048 characters.
+     */
+    url?: string;
+    /**
+     * The display name. Must not be greater than 80 characters.
+     */
+    name?: string | null;
+    /**
+     * The backup.
+     */
+    backup?: boolean;
+    /**
+     * The confirm.
+     */
+    confirm?: boolean;
+    /**
+     * The folder. Must not be greater than 255 characters.
+     */
+    folder?: string;
+    /**
+     * The backup uuid. Must not be greater than 64 characters.
+     */
+    backup_uuid?: string;
+    /**
+     * The delete current after.
+     */
+    delete_current_after?: boolean;
+    /**
+     * The require resource pack.
+     */
+    require_resource_pack?: boolean | null;
+};
+
+export type ClientRestorePreviousMinecraftWorldRequest = {
+    /**
+     * The software. Must not be greater than 40 characters.
+     */
+    software?: string;
+    /**
+     * The version. Must not be greater than 60 characters.
+     */
+    version?: string;
+    /**
+     * The build. Must not be greater than 60 characters.
+     */
+    build?: string | null;
+    /**
+     * The type.
+     */
+    type?: 'plugin' | 'mod' | 'modpack' | 'datapack' | 'resourcepack' | 'world';
+    /**
+     * The project id. Must not be greater than 80 characters.
+     */
+    project_id?: string;
+    /**
+     * The version id. Must not be greater than 80 characters.
+     */
+    version_id?: string;
+    /**
+     * The loader. Must not be greater than 40 characters.
+     */
+    loader?: string | null;
+    /**
+     * The game version. Must not be greater than 40 characters.
+     */
+    game_version?: string | null;
+    /**
+     * The file name. Must not be greater than 255 characters.
+     */
+    filename?: string;
+    /**
+     * The URL. Must be a valid URL. Must not be greater than 2048 characters.
+     */
+    url?: string;
+    /**
+     * The display name. Must not be greater than 80 characters.
+     */
+    name?: string | null;
+    /**
+     * The backup.
+     */
+    backup?: boolean;
+    /**
+     * The confirm.
+     */
+    confirm?: boolean;
+    /**
+     * The folder. Must not be greater than 255 characters.
+     */
+    folder?: string;
+    /**
+     * The backup uuid. Must not be greater than 64 characters.
+     */
+    backup_uuid?: string;
+    /**
+     * The delete current after.
+     */
+    delete_current_after?: boolean;
+    /**
+     * The require resource pack.
+     */
+    require_resource_pack?: boolean | null;
+};
+
+export type ClientRestoreMinecraftServerBackupRequest = {
+    /**
+     * The software. Must not be greater than 40 characters.
+     */
+    software?: string;
+    /**
+     * The version. Must not be greater than 60 characters.
+     */
+    version?: string;
+    /**
+     * The build. Must not be greater than 60 characters.
+     */
+    build?: string | null;
+    /**
+     * The type.
+     */
+    type?: 'plugin' | 'mod' | 'modpack' | 'datapack' | 'resourcepack' | 'world';
+    /**
+     * The project id. Must not be greater than 80 characters.
+     */
+    project_id?: string;
+    /**
+     * The version id. Must not be greater than 80 characters.
+     */
+    version_id?: string;
+    /**
+     * The loader. Must not be greater than 40 characters.
+     */
+    loader?: string | null;
+    /**
+     * The game version. Must not be greater than 40 characters.
+     */
+    game_version?: string | null;
+    /**
+     * The file name. Must not be greater than 255 characters.
+     */
+    filename?: string;
+    /**
+     * The URL. Must be a valid URL. Must not be greater than 2048 characters.
+     */
+    url?: string;
+    /**
+     * The display name. Must not be greater than 80 characters.
+     */
+    name?: string | null;
+    /**
+     * The backup.
+     */
+    backup?: boolean;
+    /**
+     * The confirm.
+     */
+    confirm?: boolean;
+    /**
+     * The folder. Must not be greater than 255 characters.
+     */
+    folder?: string;
+    /**
+     * The backup uuid. Must not be greater than 64 characters.
+     */
+    backup_uuid?: string;
+    /**
+     * The delete current after.
+     */
+    delete_current_after?: boolean;
+    /**
      * The require resource pack.
      */
     require_resource_pack?: boolean | null;
@@ -4232,6 +4529,18 @@ export type ClientCreateMinecraftSubdomainRequest = {
      */
     confirm?: boolean;
     /**
+     * The folder. Must not be greater than 255 characters.
+     */
+    folder?: string;
+    /**
+     * The backup uuid. Must not be greater than 64 characters.
+     */
+    backup_uuid?: string;
+    /**
+     * The delete current after.
+     */
+    delete_current_after?: boolean;
+    /**
      * The require resource pack.
      */
     require_resource_pack?: boolean | null;
@@ -4290,6 +4599,18 @@ export type ClientDeleteMinecraftSubdomainRequest = {
      * The confirm.
      */
     confirm?: boolean;
+    /**
+     * The folder. Must not be greater than 255 characters.
+     */
+    folder?: string;
+    /**
+     * The backup uuid. Must not be greater than 64 characters.
+     */
+    backup_uuid?: string;
+    /**
+     * The delete current after.
+     */
+    delete_current_after?: boolean;
     /**
      * The require resource pack.
      */
@@ -4558,7 +4879,7 @@ export type AdminGetCloudflareSubdomainSettingsResponseBody = {
     zone_name?: string;
     game_target?: string;
     source?: string;
-    warnings?: Array<unknown>;
+    warnings?: Array<string>;
 };
 
 export type AdminUpdateCloudflareSubdomainSettingsResponseBody = {
@@ -4569,14 +4890,14 @@ export type AdminUpdateCloudflareSubdomainSettingsResponseBody = {
     zone_name?: string;
     game_target?: string;
     source?: string;
-    warnings?: Array<unknown>;
+    warnings?: Array<string>;
 };
 
 export type AdminTestCloudflareSubdomainSettingsResponseBody = {
     ok?: boolean;
     zone_name?: string;
     zone_status?: string;
-    warnings?: Array<unknown>;
+    warnings?: Array<string>;
 };
 
 export type ApplicationGetNodeConfigurationResponseBody = {
@@ -4805,6 +5126,19 @@ export type ClientInstallModrinthProjectResponseBody = {
         require?: boolean;
         updated_from?: string;
         updated_to?: string;
+        loader?: {
+            loader?: string;
+            version?: string;
+            minecraft?: string;
+            status?: string;
+            jar?: string;
+            message?: string;
+        };
+        power?: {
+            was_online?: boolean;
+            restarted?: boolean;
+            note?: string;
+        };
     };
 };
 
@@ -4847,6 +5181,11 @@ export type ClientUpdateTrackedMinecraftInstallResponseBody = {
         directory?: string;
         updated_from?: string;
         updated_to?: string;
+        power?: {
+            was_online?: boolean;
+            restarted?: boolean;
+            note?: string;
+        };
     };
 };
 
@@ -4870,6 +5209,11 @@ export type ClientInstallMinecraftWorldFromUrlResponseBody = {
         world?: string;
         previous_world_backup?: string | null;
         backup?: string | null;
+        power?: {
+            was_online?: boolean;
+            restarted?: boolean;
+            note?: string;
+        };
     };
 };
 
@@ -4878,6 +5222,55 @@ export type ClientInstallMinecraftWorldFromFileResponseBody = {
         world?: string;
         previous_world_backup?: string | null;
         backup?: string | null;
+        power?: {
+            was_online?: boolean;
+            restarted?: boolean;
+            note?: string;
+        };
+    };
+};
+
+export type ClientListMinecraftWorldRollbacksResponseBody = {
+    data?: {
+        current_world?: string;
+        previous?: Array<{
+            name?: string;
+            modified_at?: string;
+            saved_at?: string;
+        }>;
+        backups?: Array<{
+            uuid?: string;
+            name?: string;
+            bytes?: number;
+            created_at?: string;
+        }>;
+    };
+};
+
+export type ClientRestorePreviousMinecraftWorldResponseBody = {
+    data?: {
+        world?: string;
+        restored_from?: string;
+        previous_world_backup?: string;
+        backup?: string | null;
+        deleted_current?: boolean;
+        power?: {
+            was_online?: boolean;
+            restarted?: boolean;
+            note?: string;
+        };
+    };
+};
+
+export type ClientRestoreMinecraftServerBackupResponseBody = {
+    data?: {
+        backup?: string;
+        backup_before?: string | null;
+        power?: {
+            was_online?: boolean;
+            restarted?: boolean;
+            note?: string;
+        };
     };
 };
 
@@ -4891,6 +5284,7 @@ export type ClientListMinecraftSubdomainsResponseBody = {
     meta?: {
         configured?: boolean;
         zone_name?: string | null;
+        warnings?: Array<string>;
     };
 };
 
@@ -6349,6 +6743,12 @@ export type ClientGetMinecraftResourcePackServerUuidPathParameter = string;
 export type ClientInstallMinecraftWorldFromUrlServerUuidPathParameter = string;
 
 export type ClientInstallMinecraftWorldFromFileServerUuidPathParameter = string;
+
+export type ClientListMinecraftWorldRollbacksServerUuidPathParameter = string;
+
+export type ClientRestorePreviousMinecraftWorldServerUuidPathParameter = string;
+
+export type ClientRestoreMinecraftServerBackupServerUuidPathParameter = string;
 
 export type ClientListMinecraftSubdomainsServerUuidPathParameter = string;
 
@@ -17709,6 +18109,165 @@ export type ClientInstallMinecraftWorldFromFileResponses = {
 };
 
 export type ClientInstallMinecraftWorldFromFileResponse = ClientInstallMinecraftWorldFromFileResponses[keyof ClientInstallMinecraftWorldFromFileResponses];
+
+export type ClientDeletePreviousMinecraftWorldData = {
+    body?: ClientDeletePreviousMinecraftWorldRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientListMinecraftWorldRollbacksServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/worlds/previous';
+};
+
+export type ClientDeletePreviousMinecraftWorldErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientDeletePreviousMinecraftWorldError = ClientDeletePreviousMinecraftWorldErrors[keyof ClientDeletePreviousMinecraftWorldErrors];
+
+export type ClientDeletePreviousMinecraftWorldResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+
+export type ClientDeletePreviousMinecraftWorldResponse = ClientDeletePreviousMinecraftWorldResponses[keyof ClientDeletePreviousMinecraftWorldResponses];
+
+export type ClientListMinecraftWorldRollbacksData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientListMinecraftWorldRollbacksServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/worlds/previous';
+};
+
+export type ClientListMinecraftWorldRollbacksErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientListMinecraftWorldRollbacksError = ClientListMinecraftWorldRollbacksErrors[keyof ClientListMinecraftWorldRollbacksErrors];
+
+export type ClientListMinecraftWorldRollbacksResponses = {
+    200: ClientListMinecraftWorldRollbacksResponseBody;
+};
+
+export type ClientListMinecraftWorldRollbacksResponse = ClientListMinecraftWorldRollbacksResponses[keyof ClientListMinecraftWorldRollbacksResponses];
+
+export type ClientRestorePreviousMinecraftWorldData = {
+    body?: ClientRestorePreviousMinecraftWorldRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientRestorePreviousMinecraftWorldServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/worlds/rollback';
+};
+
+export type ClientRestorePreviousMinecraftWorldErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientRestorePreviousMinecraftWorldError = ClientRestorePreviousMinecraftWorldErrors[keyof ClientRestorePreviousMinecraftWorldErrors];
+
+export type ClientRestorePreviousMinecraftWorldResponses = {
+    200: ClientRestorePreviousMinecraftWorldResponseBody;
+};
+
+export type ClientRestorePreviousMinecraftWorldResponse = ClientRestorePreviousMinecraftWorldResponses[keyof ClientRestorePreviousMinecraftWorldResponses];
+
+export type ClientRestoreMinecraftServerBackupData = {
+    body?: ClientRestoreMinecraftServerBackupRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientRestoreMinecraftServerBackupServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/worlds/rollback-backup';
+};
+
+export type ClientRestoreMinecraftServerBackupErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientRestoreMinecraftServerBackupError = ClientRestoreMinecraftServerBackupErrors[keyof ClientRestoreMinecraftServerBackupErrors];
+
+export type ClientRestoreMinecraftServerBackupResponses = {
+    200: ClientRestoreMinecraftServerBackupResponseBody;
+};
+
+export type ClientRestoreMinecraftServerBackupResponse = ClientRestoreMinecraftServerBackupResponses[keyof ClientRestoreMinecraftServerBackupResponses];
 
 export type ClientListMinecraftSubdomainsData = {
     body?: never;

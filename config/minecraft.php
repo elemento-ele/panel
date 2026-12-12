@@ -23,6 +23,29 @@ return [
     ],
 
     /*
+    | Auto stop/start around installs: how long to wait for Wings to report
+    | the server offline after the stop signal, and how often to poll.
+    */
+    'power' => [
+        'stop_timeout_seconds' => (int) env('MINECRAFT_STOP_TIMEOUT_SECONDS', 180),
+        'poll_seconds' => (int) env('MINECRAFT_POWER_POLL_SECONDS', 3),
+    ],
+
+    /*
+    | Spigot has no official jar; BuildTools compiles it. When the panel
+    | host has Java + git the compile runs in the queued install job and
+    | the finished jar is swapped in. Otherwise the official BuildTools
+    | jar is placed on the server and compiles inside the container on
+    | first start (needs startup.update permission). No checksum exists
+    | for a locally compiled jar, and none is claimed.
+    */
+    'buildtools' => [
+        'java_binary' => env('MINECRAFT_BUILDTOOLS_JAVA', 'java'),
+        'git_binary' => env('MINECRAFT_BUILDTOOLS_GIT', 'git'),
+        'timeout_seconds' => (int) env('MINECRAFT_BUILDTOOLS_TIMEOUT_SECONDS', 3600),
+    ],
+
+    /*
     | Subdomains stay honestly disabled until an admin configures Cloudflare
     | DNS. The normal way is Admin → Settings → Subdomains, where the token
     | is stored encrypted in the database and never shown again. These

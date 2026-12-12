@@ -18,8 +18,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  *  - Pufferfish / BungeeCord: their official Jenkins CIs
  *  - Mohist: api.mohistmc.com (old mohistmc.com/api/v2 returns 410)
  *  - Arclight: GitHub releases of IzzelAliz/Arclight
- *  - Spigot: no official direct jar exists (BuildTools compiles it locally),
- *    so it stays honestly disabled instead of linking an unofficial mirror.
+ *  - Spigot: no official direct jar exists, so BuildToolsInstaller compiles
+ *    it with the official BuildTools from hub.spigotmc.org — never a mirror.
  */
 class SoftwareCatalog
 {
@@ -71,9 +71,9 @@ class SoftwareCatalog
                 'name' => $name,
                 'description' => $description,
                 'proxy' => $proxy,
-                'available' => $id !== 'spigot',
+                'available' => true,
                 'reason' => $id === 'spigot'
-                    ? 'Spigot has no official direct download — it must be compiled with BuildTools, so it cannot be installed from here. Paper/Purpur run Spigot plugins.'
+                    ? 'No official jar exists: Spigot is compiled with BuildTools on install, which takes 10–30 minutes.'
                     : null,
             ];
         }
@@ -89,6 +89,12 @@ class SoftwareCatalog
         return match (true) {
             in_array($software, self::FILL_PROJECTS, true) => $this->fillVersions($software),
             $software === 'purpur' => $this->purpurVersions(),
+            // BuildTools --rev takes release versions; if Spigot has no
+            // release for one yet, the compile fails honestly in the job.
+            $software === 'spigot' => array_values(array_filter(
+                $this->vanillaVersions(),
+                fn (array $entry): bool => $entry['stable']
+            )),
             $software === 'vanilla' => $this->vanillaVersions(),
             $software === 'pufferfish' => $this->pufferfishVersions(),
             $software === 'bungeecord' => [['version' => 'latest', 'stable' => true]],
@@ -124,7 +130,7 @@ class SoftwareCatalog
     /**
      * Resolve a direct jar URL from the official source.
      *
-     * @return array{url: string, build: string|null, game_version: string|null, proxy: bool, checksum: array{algo: string, hash: string}|null, java_min: int|null}
+     * @return array{url: string, build: string|null, game_version: string|null, proxy: bool, checksum: array{algo: string, hash: string}|null, java_min: int|null, buildtools: bool}
      */
     public function resolve(string $software, string $version, mixed $build): array
     {
@@ -162,6 +168,14 @@ class SoftwareCatalog
         }
 
         $resolved = match ($software) {
+            // No jar URL: the queued job compiles this with BuildTools.
+            'spigot' => [
+                'url' => BuildToolsInstaller::BUILDTOOLS_URL,
+                'build' => null,
+                'game_version' => $version,
+                'proxy' => false,
+                'buildtools' => true,
+            ],
             'purpur' => [
                 'url' => 'https://api.purpurmc.org/v2/purpur/'.rawurlencode($version).'/'.($build ?? 'latest').'/download',
                 'build' => $build,
@@ -199,6 +213,7 @@ class SoftwareCatalog
         return [
             ...$resolved,
             'checksum' => $resolved['checksum'] ?? null,
+            'buildtools' => $resolved['buildtools'] ?? false,
             'java_min' => $resolved['java_min'] ?? self::javaForGameVersion($resolved['game_version']),
         ];
     }
@@ -218,7 +233,6 @@ class SoftwareCatalog
     private function assertKnown(string $software): void
     {
         throw_unless(isset(self::SOFTWARE[$software]), HttpException::class, 404, 'Unknown server software.');
-        throw_if($software === 'spigot', HttpException::class, 422, 'Spigot has no official direct download (BuildTools only), so it cannot be installed from here.');
     }
 
     /** @return list<array{version: string, stable: bool}> */

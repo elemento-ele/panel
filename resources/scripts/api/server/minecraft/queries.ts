@@ -25,7 +25,11 @@ import {
     clientSearchModrinthCatalogOptions,
     clientCheckMinecraftInstallUpdatesOptions,
     clientClearMinecraftResourcePackMutation,
+    clientDeletePreviousMinecraftWorldMutation,
     clientGetMinecraftResourcePackOptions,
+    clientListMinecraftWorldRollbacksOptions,
+    clientRestoreMinecraftServerBackupMutation,
+    clientRestorePreviousMinecraftWorldMutation,
     clientUpdateTrackedMinecraftInstallMutation,
 } from '@/api/generated/@tanstack/react-query.gen';
 import type {
@@ -88,6 +92,13 @@ export interface UpdateCheck {
 }
 
 export type CatalogType = 'plugin' | 'mod' | 'modpack' | 'datapack' | 'resourcepack';
+
+/** Auto stop/start outcome reported by install endpoints. */
+export interface PowerNote {
+    was_online: boolean;
+    restarted: boolean;
+    note: string | null;
+}
 
 export interface InstallStatus {
     state: 'queued' | 'running' | 'done' | 'error';
@@ -318,6 +329,7 @@ function useInstallCallbacks() {
             void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientListMinecraftServerSoftware' }] });
             void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientCheckMinecraftInstallUpdates' }] });
             void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientGetMinecraftResourcePack' }] });
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientListMinecraftWorldRollbacks' }] });
         },
         onError: (error: Error) => toast.error(httpErrorToHuman(error)),
     };
@@ -362,7 +374,12 @@ export function useInstallCatalog(uuid: string) {
         isPending: mutation.isPending,
         mutate: (
             body: ClientInstallModrinthProjectRequest,
-            callbacks?: Callbacks<{ installed: string[]; installed_files: number; warnings: string[] }>
+            callbacks?: Callbacks<{
+                installed: string[];
+                installed_files: number;
+                warnings: string[];
+                power: PowerNote | null;
+            }>
         ) => {
             mutation.mutate(
                 { path: { server_uuid: uuid }, body, timeout: INSTALL_TIMEOUT },
@@ -372,6 +389,7 @@ export function useInstallCatalog(uuid: string) {
                             installed: data.data?.installed ?? [],
                             installed_files: data.data?.installed_files ?? 0,
                             warnings: data.data?.warnings ?? [],
+                            power: (data.data?.power as PowerNote | undefined) ?? null,
                         }),
                     onError: (error) => callbacks?.onError?.(error),
                 }
@@ -387,12 +405,16 @@ export function useUpdateInstalled(uuid: string) {
         isPending: mutation.isPending,
         mutate: (
             body: ClientUpdateTrackedMinecraftInstallRequest,
-            callbacks?: Callbacks<{ updated_to: string | null }>
+            callbacks?: Callbacks<{ updated_to: string | null; power: PowerNote | null }>
         ) => {
             mutation.mutate(
                 { path: { server_uuid: uuid }, body, timeout: INSTALL_TIMEOUT },
                 {
-                    onSuccess: (data) => callbacks?.onSuccess?.({ updated_to: data.data?.updated_to ?? null }),
+                    onSuccess: (data) =>
+                        callbacks?.onSuccess?.({
+                            updated_to: data.data?.updated_to ?? null,
+                            power: (data.data?.power as PowerNote | undefined) ?? null,
+                        }),
                     onError: (error) => callbacks?.onError?.(error),
                 }
             );
@@ -405,11 +427,18 @@ export function useInstallWorldUrl(uuid: string) {
 
     return {
         isPending: mutation.isPending,
-        mutate: (body: ClientInstallMinecraftWorldFromUrlRequest, callbacks?: Callbacks<{ world: string }>) => {
+        mutate: (
+            body: ClientInstallMinecraftWorldFromUrlRequest,
+            callbacks?: Callbacks<{ world: string; power: PowerNote | null }>
+        ) => {
             mutation.mutate(
                 { path: { server_uuid: uuid }, body, timeout: INSTALL_TIMEOUT },
                 {
-                    onSuccess: (data) => callbacks?.onSuccess?.({ world: data.data?.world ?? 'world' }),
+                    onSuccess: (data) =>
+                        callbacks?.onSuccess?.({
+                            world: data.data?.world ?? 'world',
+                            power: (data.data?.power as PowerNote | undefined) ?? null,
+                        }),
                     onError: (error) => callbacks?.onError?.(error),
                 }
             );
@@ -422,11 +451,18 @@ export function useInstallWorldFile(uuid: string) {
 
     return {
         isPending: mutation.isPending,
-        mutate: (body: ClientInstallMinecraftWorldFromFileRequest, callbacks?: Callbacks<{ world: string }>) => {
+        mutate: (
+            body: ClientInstallMinecraftWorldFromFileRequest,
+            callbacks?: Callbacks<{ world: string; power: PowerNote | null }>
+        ) => {
             mutation.mutate(
                 { path: { server_uuid: uuid }, body, timeout: INSTALL_TIMEOUT },
                 {
-                    onSuccess: (data) => callbacks?.onSuccess?.({ world: data.data?.world ?? 'world' }),
+                    onSuccess: (data) =>
+                        callbacks?.onSuccess?.({
+                            world: data.data?.world ?? 'world',
+                            power: (data.data?.power as PowerNote | undefined) ?? null,
+                        }),
                     onError: (error) => callbacks?.onError?.(error),
                 }
             );
@@ -603,6 +639,102 @@ export function useSetMotd(uuid: string) {
                 { path: { server_uuid: uuid }, body: { motd } },
                 {
                     onSuccess: (data) => callbacks?.onSuccess?.({ motd: data.data?.motd ?? motd }),
+                    onError: (error) => callbacks?.onError?.(error),
+                }
+            );
+        },
+    };
+}
+
+export interface PreviousWorld {
+    name: string;
+    modified_at: string | null;
+    saved_at: string | null;
+}
+
+export interface WorldBackup {
+    uuid: string;
+    name: string;
+    bytes: number;
+    created_at: string | null;
+}
+
+/** Previous world folders + completed panel backups, from real listings. */
+export const useWorldRollbacks = (uuid: string, enabled: boolean) =>
+    useQuery({
+        ...clientListMinecraftWorldRollbacksOptions({ path: { server_uuid: uuid } }),
+        enabled: enabled && uuid.length > 0,
+        select: (data) => ({
+            currentWorld: data.data?.current_world ?? 'world',
+            previous: (data.data?.previous ?? []).map((world): PreviousWorld => ({
+                name: world.name ?? '',
+                modified_at: world.modified_at ?? null,
+                saved_at: world.saved_at ?? null,
+            })),
+            backups: (data.data?.backups ?? []).map((backup): WorldBackup => ({
+                uuid: backup.uuid ?? '',
+                name: backup.name ?? '',
+                bytes: backup.bytes ?? 0,
+                created_at: backup.created_at ?? null,
+            })),
+        }),
+    });
+
+export function useRestorePreviousWorld(uuid: string) {
+    const mutation = useMutation({ ...clientRestorePreviousMinecraftWorldMutation(), ...useInstallCallbacks() });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (
+            body: { folder: string; backup: boolean; delete_current_after: boolean; confirm: boolean },
+            callbacks?: Callbacks<{ world: string; power: PowerNote | null }>
+        ) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body, timeout: INSTALL_TIMEOUT },
+                {
+                    onSuccess: (data) =>
+                        callbacks?.onSuccess?.({
+                            world: data.data?.world ?? 'world',
+                            power: (data.data?.power as PowerNote | undefined) ?? null,
+                        }),
+                    onError: (error) => callbacks?.onError?.(error),
+                }
+            );
+        },
+    };
+}
+
+export function useDeletePreviousWorld(uuid: string) {
+    const mutation = useMutation({ ...clientDeletePreviousMinecraftWorldMutation(), ...useInstallCallbacks() });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (folder: string, callbacks?: Callbacks<null>) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body: { folder } },
+                { onSuccess: () => callbacks?.onSuccess?.(null), onError: (error) => callbacks?.onError?.(error) }
+            );
+        },
+    };
+}
+
+export function useRestoreWorldBackup(uuid: string) {
+    const mutation = useMutation({ ...clientRestoreMinecraftServerBackupMutation(), ...useInstallCallbacks() });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (
+            body: { backup_uuid: string; backup: boolean; confirm: boolean },
+            callbacks?: Callbacks<{ backup: string; power: PowerNote | null }>
+        ) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body, timeout: INSTALL_TIMEOUT },
+                {
+                    onSuccess: (data) =>
+                        callbacks?.onSuccess?.({
+                            backup: data.data?.backup ?? '',
+                            power: (data.data?.power as PowerNote | undefined) ?? null,
+                        }),
                     onError: (error) => callbacks?.onError?.(error),
                 }
             );
