@@ -2,12 +2,12 @@ import type { CompleteSkin } from '@/sdk/theme';
 
 export const button = {
     root: {
-        base: 'relative inline-block rounded-xl border p-2 text-sm font-semibold transition-[background-color,border-color,color,box-shadow] duration-150 disabled:cursor-default disabled:opacity-50',
+        base: 'relative inline-block rounded-lg border p-2 text-sm font-semibold transition-[background-color,border-color,color,box-shadow] duration-150 disabled:cursor-default disabled:opacity-50',
         variants: {
             color: {
                 primary:
-                    'hostimet-gradient border-primary/60 text-primary-foreground hostimet-shadow-orange hostimet-gradient-hover hover:not-disabled:border-primary',
-                grey: 'border-primary/35 bg-popover/70 backdrop-blur-md text-foreground hover:not-disabled:bg-secondary hover:not-disabled:border-primary/60',
+                    'bg-primary border-primary text-primary-foreground hover:not-disabled:bg-primary/85 hover:not-disabled:border-primary/85',
+                grey: 'border-border bg-popover text-foreground hover:not-disabled:bg-secondary hover:not-disabled:border-primary/50',
                 green: 'border-success bg-success text-success-foreground hover:not-disabled:bg-success/80 hover:not-disabled:border-success',
                 red: 'border-destructive bg-destructive text-destructive-foreground hover:not-disabled:bg-destructive/80 hover:not-disabled:border-destructive',
                 orange: 'border-caution bg-caution text-caution-foreground hover:not-disabled:bg-caution/80 hover:not-disabled:border-caution',
@@ -19,7 +19,7 @@ export const button = {
                 xlarge: 'p-4 w-full',
             },
             secondary: {
-                true: 'border-primary/35 bg-popover/50 backdrop-blur-md text-foreground hover:not-disabled:border-primary/60 hover:not-disabled:bg-popover hover:not-disabled:text-foreground',
+                true: 'border-border bg-popover text-foreground hover:not-disabled:border-primary/50 hover:not-disabled:bg-secondary hover:not-disabled:text-foreground',
             },
         },
         compoundVariants: [
@@ -70,7 +70,7 @@ export const button = {
 } satisfies CompleteSkin<'Button'>;
 
 export const newButton = {
-    root: 'inline-flex h-9 shrink-0 items-center justify-center gap-2 px-3 normal-case font-medium tracking-normal',
+    root: 'inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3 normal-case font-medium tracking-normal',
     content: 'inline-flex items-center gap-2',
     icon: 'h-4 w-4',
 } satisfies CompleteSkin<'NewButton'>;

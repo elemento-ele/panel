@@ -246,7 +246,7 @@ function DatabaseActions({ model, database }: { model: ServerDatabasesModel; dat
                         type='button'
                         aria-label={`View ${database.name} connection details`}
                         onClick={onClick}
-                        className='inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-primary/50 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/20'
+                        className='inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-primary/50 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/20'
                     >
                         Database Details
                     </button>
@@ -264,7 +264,7 @@ function DatabaseActions({ model, database }: { model: ServerDatabasesModel; dat
                             aria-label={`Delete ${database.name}`}
                             title='Delete'
                             onClick={onClick}
-                            className='flex size-9 shrink-0 items-center justify-center rounded-xl border border-destructive/60 bg-destructive/85 text-destructive-foreground transition-[filter] hover:brightness-110'
+                            className='flex size-9 shrink-0 items-center justify-center rounded-lg border border-destructive/60 bg-destructive/85 text-destructive-foreground transition-colors'
                         >
                             <Icon icon={Trash2} aria-hidden className='size-4' />
                         </button>
@@ -377,7 +377,7 @@ export default function Databases({ model, className }: ViewProps<'server.databa
                         {usage && <p className='mt-1 text-sm text-muted-foreground'>{usage}</p>}
                         {usage && (
                             <div
-                                className='mt-3 h-1.5 max-w-xl overflow-hidden rounded-full bg-muted'
+                                className='mt-3 h-1.5 max-w-xl overflow-hidden rounded-sm bg-muted'
                                 role='progressbar'
                                 aria-label='Databases allocated'
                                 aria-valuemin={0}
@@ -385,7 +385,7 @@ export default function Databases({ model, className }: ViewProps<'server.databa
                                 aria-valuenow={Math.min(count, model.limit)}
                             >
                                 <div
-                                    className='h-full rounded-full bg-primary'
+                                    className='h-full rounded-sm bg-primary'
                                     style={{ width: `${Math.min(100, (count / model.limit) * 100)}%` }}
                                 />
                             </div>

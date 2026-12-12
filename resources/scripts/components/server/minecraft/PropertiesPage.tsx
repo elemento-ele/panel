@@ -88,7 +88,7 @@ export default function PropertiesPage() {
                     </button>
                 </div>
                 <div className='px-5 pt-4'>
-                    <label className='flex items-center gap-2.5 rounded-xl border border-border bg-input px-3 py-2.5 backdrop-blur-md focus-within:border-primary/60'>
+                    <label className='flex items-center gap-2.5 rounded-lg border border-border bg-input px-3 py-2.5 focus-within:border-primary/60'>
                         <Search className='size-4 shrink-0 text-muted-foreground' aria-hidden />
                         <input
                             value={query}
@@ -133,7 +133,7 @@ export default function PropertiesPage() {
                                                 className={cn(
                                                     'relative h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-150',
                                                     value === 'true'
-                                                        ? 'border-primary/60 hostimet-gradient'
+                                                        ? 'border-primary/60 bg-primary'
                                                         : 'border-input-border bg-input'
                                                 )}
                                             >
@@ -158,7 +158,7 @@ export default function PropertiesPage() {
                                                     [property.key]: event.target.value,
                                                 }))
                                             }
-                                            className='mt-1.5 w-full rounded-xl border border-input-border bg-input px-3 py-2 font-mono text-sm text-foreground outline-none backdrop-blur-md focus:border-primary/70'
+                                            className='mt-1.5 w-full rounded-lg border border-input-border bg-input px-3 py-2 font-mono text-sm text-foreground outline-none focus:border-primary/70'
                                         />
                                     )}
                                 </div>

@@ -50,7 +50,7 @@ function ScheduleForm({ values, editing, onSubmit, onClose }: Omit<Props, 'open'
                 The schedule system supports the use of Cronjob syntax when defining when tasks should begin running.
                 Use the fields above to specify when these tasks should begin running.
             </p>
-            <div className='mt-6 rounded-2xl border border-border bg-popover/50 p-4 backdrop-blur-md'>
+            <div className='mt-6 rounded-lg border border-border bg-popover/50 p-4'>
                 <Switch
                     label='Show Cheatsheet'
                     description='Show the cron cheatsheet for some examples.'
@@ -59,7 +59,7 @@ function ScheduleForm({ values, editing, onSubmit, onClose }: Omit<Props, 'open'
                 />
                 {showCheatsheet && <ScheduleCheatsheet />}
             </div>
-            <div className='mt-6 rounded-2xl border border-border bg-popover/50 p-4 backdrop-blur-md'>
+            <div className='mt-6 rounded-lg border border-border bg-popover/50 p-4'>
                 <form.AppField name='onlyWhenOnline'>
                     {(field) => (
                         <field.SwitchField
@@ -69,7 +69,7 @@ function ScheduleForm({ values, editing, onSubmit, onClose }: Omit<Props, 'open'
                     )}
                 </form.AppField>
             </div>
-            <div className='mt-6 rounded-2xl border border-border bg-popover/50 p-4 backdrop-blur-md'>
+            <div className='mt-6 rounded-lg border border-border bg-popover/50 p-4'>
                 <form.AppField name='enabled'>
                     {(field) => (
                         <field.SwitchField

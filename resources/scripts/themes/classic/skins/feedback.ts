@@ -2,7 +2,7 @@ import type { CompleteSkin } from '@/sdk/theme';
 
 export const alert = {
     root: {
-        base: 'flex items-start rounded-xl border border-l-4 px-4 py-3 text-foreground shadow-sm',
+        base: 'flex items-start rounded-lg border border-l-2 px-4 py-3 text-foreground',
         variants: {
             type: {
                 success: 'border-success bg-success/15',
@@ -30,7 +30,7 @@ export const alert = {
 
 export const badge = {
     root: {
-        base: 'rounded-full text-xs font-medium',
+        base: 'rounded-md text-xs font-medium',
         variants: {
             size: { sm: 'px-1.5 py-0.5', md: 'px-2 py-1' },
             variant: { soft: 'border' },
@@ -54,7 +54,7 @@ export const badge = {
 
 export const empty = {
     root: {
-        base: 'flex min-w-0 flex-1 flex-col items-center justify-center gap-6 rounded-xl border border-dashed border-border p-6 text-center text-balance md:p-12',
+        base: 'flex min-w-0 flex-1 flex-col items-center justify-center gap-6 rounded-lg border border-dashed border-border p-6 text-center text-balance md:p-12',
         variants: { size: { compact: 'gap-4 md:p-8' } },
     },
     header: 'flex max-w-sm flex-col items-center gap-2 text-center',

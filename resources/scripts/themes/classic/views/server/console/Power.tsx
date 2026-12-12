@@ -4,10 +4,10 @@ import { Slot, type ViewProps } from '@/sdk/theme';
 
 /** The design's power row: green start, dark restart, red stop/kill icon buttons. */
 const base =
-    'flex h-9 flex-1 cursor-pointer items-center justify-center rounded-xl border backdrop-blur-md transition-[filter,background-color] duration-150 hover:brightness-125 disabled:cursor-default disabled:opacity-40 [&_svg]:size-4';
-const startClass = `${base} border-success/50 bg-success/25 text-success`;
-const restartClass = `${base} border-border bg-popover/70 text-foreground`;
-const stopClass = `${base} border-destructive/50 bg-destructive/25 text-destructive`;
+    'flex h-9 flex-1 cursor-pointer items-center justify-center rounded-lg border transition-colors duration-150 disabled:cursor-default disabled:opacity-40 [&_svg]:size-4';
+const startClass = `${base} border-success/40 bg-success/10 text-success hover:bg-success/20`;
+const restartClass = `${base} border-border bg-popover text-foreground hover:bg-secondary`;
+const stopClass = `${base} border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20`;
 
 export default function Power({ model, className }: ViewProps<'server.power'>) {
     const { permissions, enabled, actions } = model;

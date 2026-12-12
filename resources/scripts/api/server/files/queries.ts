@@ -35,6 +35,7 @@ import {
     type ClientWriteFileContentsData,
     type Options,
 } from '@/api/generated';
+import { editorBlockForFile } from '@/lib/fileKind';
 import { notifyHttpError } from '@/plugins/notifications';
 
 export type FileObject = ClientListFilesResponse['data'][number];
@@ -214,14 +215,24 @@ export const fileObjectKind = (file: FileObject): 'file' | 'directory' | 'archiv
     return isFileObjectArchiveType(file) ? 'archive' : 'file';
 };
 
+/**
+ * A text file small enough for the editor. Binary files (a jar's real mimetype is
+ * `application/java-archive`, which the old mimetype-only check missed) and files
+ * over the editable limit are not editable; opening one shows its info and a
+ * download instead — see `editorBlockForFile`.
+ */
 export const isFileObjectEditable = (file: FileObject) => {
     if (isFileObjectArchiveType(file) || !file.attributes.is_file) {
         return false;
     }
 
-    const matches = ['application/jar', 'application/octet-stream', 'inode/directory', /^image\/(?!svg\+xml)/];
-
-    return matches.every((m) => !file.attributes.mimetype.match(m));
+    return (
+        editorBlockForFile({
+            name: file.attributes.name,
+            size: file.attributes.size,
+            mimetype: file.attributes.mimetype,
+        }) === null
+    );
 };
 
 const generateDirectoryData = (name: string): ClientFileObjectResource => ({

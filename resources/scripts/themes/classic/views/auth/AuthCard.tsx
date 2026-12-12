@@ -19,15 +19,15 @@ export default function AuthCard({ title, subtitle, submit, className, children 
     return (
         <div className={cn('w-full', className)}>
             <Form form={{ handleSubmit: submit }} className='w-full'>
-                <div className='w-full rounded-2xl border border-border bg-card/90 p-8 shadow-2xl backdrop-blur'>
+                <div className='w-full rounded-lg border border-border bg-card/90 p-8 shadow-md'>
                     {brand?.logoUrl ? (
-                        <img src={brand.logoUrl} alt={name} className='mb-6 h-12 w-12 rounded-xl object-contain' />
+                        <img src={brand.logoUrl} alt={name} className='mb-6 h-12 w-12 rounded-lg object-contain' />
                     ) : (
-                        <span className='mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-2xl font-black italic text-foreground'>
+                        <span className='mb-6 flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-2xl font-black italic text-primary-foreground'>
                             H
                         </span>
                     )}
-                    <h2 className='text-3xl font-bold text-foreground'>{title}</h2>
+                    <h2 className='text-2xl font-bold text-foreground'>{title}</h2>
                     {subtitle && <p className='mt-2 text-sm text-muted-foreground'>{subtitle}</p>}
                     <div className='mt-8'>{children}</div>
                     <div className='mt-8 flex items-center justify-center gap-2 border-t border-border pt-5 text-xs text-muted-foreground'>

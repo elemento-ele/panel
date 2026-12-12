@@ -10,7 +10,6 @@ import {
     deleteFilesInput,
     fileObjectKind,
     isFileObjectArchiveType,
-    isFileObjectEditable,
     renameFilesInput,
     useChmodFiles,
     useCompressFiles,
@@ -54,7 +53,11 @@ function allow(granted: boolean, permission: string): void {
     }
 }
 
-/** Where opening an entry leads: its directory, the editor for a readable text file, or nowhere. */
+/**
+ * Where opening an entry leads: its directory, or the editor route for a readable
+ * file. Binary and oversized files land on that route too, where the session shows
+ * file info and a download instead of the editor (or its too-large error page).
+ */
 function entryDestination(id: string, file: FileObject, path: string, openable: boolean): CorePanelDestination | null {
     if (!openable) {
         return null;
@@ -153,7 +156,9 @@ export default function useFileManagerModel(): FileManagerModel {
         () =>
             files.map<FileManagerEntry>((file) => {
                 const path = join(directory, file.attributes.name);
-                const openable = file.attributes.is_file ? isFileObjectEditable(file) && canReadContent : canRead;
+                // Every readable file opens: text in the editor, binary/oversized
+                // (jars included) on the info/download view the editor route shows.
+                const openable = file.attributes.is_file ? canReadContent : canRead;
 
                 return {
                     name: file.attributes.name,

@@ -16,7 +16,7 @@ type Confirming = '' | 'unlock' | 'restore' | 'delete';
 /** A backup's download, restore and delete actions, plus its menu (lock and the same actions). */
 
 const darkIconButton =
-    'flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-popover/70 text-foreground backdrop-blur-md transition-colors hover:border-primary/60 hover:bg-secondary disabled:cursor-default disabled:opacity-40';
+    'flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-popover text-foreground transition-colors hover:border-primary/50 hover:bg-secondary disabled:cursor-default disabled:opacity-40';
 
 export default function BackupActions({ model, backup }: { model: BackupListModel; backup: BackupSummary }) {
     const [confirming, setConfirming] = useState<Confirming>('');
@@ -134,7 +134,7 @@ export default function BackupActions({ model, backup }: { model: BackupListMode
                         title={backup.locked ? 'Unlock this backup before deleting it.' : 'Delete'}
                         disabled={backup.locked}
                         onClick={() => setConfirming('delete')}
-                        className='flex size-9 shrink-0 items-center justify-center rounded-xl border border-destructive/60 bg-destructive/85 text-destructive-foreground transition-[filter] hover:brightness-110 disabled:cursor-default disabled:opacity-40'
+                        className='flex size-9 shrink-0 items-center justify-center rounded-lg border border-destructive/60 bg-destructive/85 text-destructive-foreground transition-colors disabled:cursor-default disabled:opacity-40'
                     >
                         <Icon icon={Trash2} aria-hidden className='size-4' />
                     </button>

@@ -26,7 +26,7 @@ function SearchBox() {
                 value={query}
                 placeholder='Search'
                 onChange={(event) => setQuery(event.currentTarget.value)}
-                className='h-10 w-full rounded-xl border border-border bg-popover/60 pl-9 pr-3 text-sm text-foreground outline-none backdrop-blur-md transition-colors placeholder:text-muted-foreground focus:border-primary/60'
+                className='h-10 w-full rounded-lg border border-border bg-popover/60 pl-9 pr-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/60'
             />
         </label>
     );
@@ -68,7 +68,7 @@ export default function FileManagerToolbar({ model, className }: ViewProps<'serv
                                         }
                                         disabled={selection.length === 0}
                                         onClick={onClick}
-                                        className='flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-popover/70 text-foreground backdrop-blur-md transition-colors hover:border-destructive/60 hover:text-destructive disabled:cursor-default disabled:opacity-40'
+                                        className='flex size-10 shrink-0 items-center justify-center rounded-lg border border-primary/35 bg-popover/70 text-foreground transition-colors hover:border-destructive/60 hover:text-destructive disabled:cursor-default disabled:opacity-40'
                                     >
                                         <Icon icon={Trash2} aria-hidden className='size-4' />
                                     </button>

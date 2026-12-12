@@ -24,7 +24,7 @@ export default function StartupCommand({ model, className }: ViewProps<'server.s
     return (
         <section className={`${glassCard} p-5 ${className ?? ''}`}>
             <div className='flex items-center gap-3'>
-                <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary [&_svg]:size-5'>
+                <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary [&_svg]:size-5'>
                     <Icon icon={SquareTerminal} aria-hidden />
                 </span>
                 <h2 className='min-w-0 flex-1 text-base font-semibold text-foreground'>Startup Command</h2>
@@ -37,11 +37,11 @@ export default function StartupCommand({ model, className }: ViewProps<'server.s
                 )}
             </div>
             {model.command ? (
-                <p className='mt-4 rounded-xl border border-border/60 bg-terminal px-4 py-3 font-mono text-sm break-all whitespace-pre-wrap text-foreground'>
+                <p className='mt-4 rounded-lg border border-border/60 bg-terminal px-4 py-3 font-mono text-sm break-all whitespace-pre-wrap text-foreground'>
                     <CommandText command={model.command} />
                 </p>
             ) : (
-                <p className='mt-4 rounded-xl border border-border/60 bg-terminal px-4 py-3 text-sm text-muted-foreground'>
+                <p className='mt-4 rounded-lg border border-border/60 bg-terminal px-4 py-3 text-sm text-muted-foreground'>
                     No startup command available.
                 </p>
             )}

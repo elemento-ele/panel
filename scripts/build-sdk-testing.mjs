@@ -12,7 +12,7 @@ await build({
     root,
     // The panel's public/ holds its own builds and published extensions, none of which the runtime needs.
     publicDir: false,
-    resolve: {alias: {'@': resolve(root, 'resources/scripts'), '@feature': resolve(root, 'resources/scripts/components/server/features')}},
+    resolve: {alias: {'@': resolve(root, 'resources/scripts'), '@feature': resolve(root, 'resources/scripts/components/server/features'), 'monaco-editor/base/browser/ui/codicons/codicon/codicon.css': resolve(root, 'node_modules/monaco-editor/esm/vs/base/browser/ui/codicons/codicon/codicon.css')}},
     build: {
         target: 'esnext', minify: false, sourcemap: true, outDir: resolve(root, 'packages/sdk/testing-runtime'), emptyOutDir: true,
         lib: {entry: {sdk: resolve(root, 'resources/scripts/sdk/index.ts'), api: resolve(root, 'resources/scripts/sdk/api.ts'), theme: resolve(root, 'resources/scripts/sdk/theme.ts'), testing: resolve(root, 'resources/scripts/sdk/testing.tsx')}, formats: ['es']},

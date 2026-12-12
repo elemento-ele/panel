@@ -36,6 +36,17 @@ vi.mock('@/components/elements/LazyCodemirrorEditor', () => ({
     loadCodemirrorEditor: async () => ({}),
 }));
 
+vi.mock('@/components/elements/LazyMonacoEditor', () => ({
+    default: (props: { initialContent?: string; onContentChanged?: (content: string) => void }) => (
+        <textarea
+            aria-label='Native buffer'
+            defaultValue={props.initialContent}
+            onChange={(event) => props.onContentChanged?.(event.target.value)}
+        />
+    ),
+    loadMonacoEditor: async () => ({}),
+}));
+
 interface Loaded {
     registry: typeof Registry;
     testing: typeof Testing;
@@ -333,6 +344,15 @@ it('shows the path above the native editor', async () => {
     expect(screen.getByRole('link', { name: 'config' })).toHaveAttribute('href', '/server/test-server/files#/config');
     expect(screen.getByText('app.yml')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Save Content' })).toBeVisible();
+});
+
+it('shows a jar as file info with a download, without fetching its contents', async () => {
+    open('/server/test-server/files/edit#/plugins/paper.jar');
+
+    expect(await screen.findByRole('button', { name: /Download/ })).toBeVisible();
+    expect(screen.getByText(/binary file/)).toBeVisible();
+    expect(screen.queryByLabelText('Native buffer')).not.toBeInTheDocument();
+    expect(requests.filter((request) => request.path.endsWith('/files/contents'))).toEqual([]);
 });
 
 it('shows a file that cannot be loaded as an error with a way back', async () => {

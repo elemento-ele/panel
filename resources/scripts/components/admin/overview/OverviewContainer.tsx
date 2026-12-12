@@ -67,9 +67,7 @@ export default function OverviewContainer() {
         <PageContentBlock title='Admin Overview'>
             <div className='mb-6'>
                 <p className={sectionLabel}>Admin panel</p>
-                <h1 className='mt-2 font-header text-4xl font-bold tracking-wide text-foreground sm:text-5xl'>
-                    Administration
-                </h1>
+                <h1 className='mt-1.5 font-header text-2xl font-bold text-foreground sm:text-3xl'>Administration</h1>
                 <p className='mt-2 text-sm text-muted-foreground sm:text-base'>
                     Manage your users, infrastructure, servers, and panel settings.
                 </p>
@@ -85,7 +83,7 @@ export default function OverviewContainer() {
                                 href={link.href}
                                 target='_blank'
                                 rel='noreferrer'
-                                className={cn(darkButton, 'py-3 hover:border-primary/60')}
+                                className={cn(darkButton, 'py-2.5')}
                             >
                                 <Icon icon={link.icon} className='h-4 w-4 text-primary' />
                                 {link.label}
@@ -103,13 +101,13 @@ export default function OverviewContainer() {
                         to={s.to}
                         className={cn(
                             glassCard,
-                            'group block p-5 no-underline transition-[border-color,background-color] duration-150 hover:border-primary/50 hover:bg-popover/70'
+                            'group block p-4 no-underline transition-colors duration-150 hover:border-primary/40 hover:bg-popover'
                         )}
                     >
-                        <span className='flex size-11 items-center justify-center rounded-xl border border-primary/50 hostimet-gradient-soft text-primary hostimet-shadow-chip transition-[filter] duration-150 group-hover:brightness-110 [&_svg]:size-5'>
+                        <span className='flex size-10 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary [&_svg]:size-5'>
                             <Icon icon={s.icon} aria-hidden />
                         </span>
-                        <p className='mt-4 text-base font-semibold text-foreground'>{s.label}</p>
+                        <p className='mt-3 text-base font-semibold text-foreground'>{s.label}</p>
                         <p className='mt-1 text-sm text-muted-foreground'>{s.description}</p>
                     </Link>
                 ))}

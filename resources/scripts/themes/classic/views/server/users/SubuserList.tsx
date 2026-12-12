@@ -79,7 +79,7 @@ function columns(model: SubuserListModel): TableColumn<SubuserSummary>[] {
                     <div className='flex min-w-44 items-center gap-3'>
                         <span
                             aria-hidden
-                            className='flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground uppercase shadow-lg'
+                            className='flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-sm font-semibold text-primary uppercase'
                         >
                             {name.charAt(0)}
                         </span>
@@ -115,7 +115,7 @@ function columns(model: SubuserListModel): TableColumn<SubuserSummary>[] {
                 <Badge
                     tone={subuser.twoFactor ? 'success' : 'neutral'}
                     variant='soft'
-                    className='inline-flex min-w-16 items-center justify-center rounded-full px-3 py-1 font-semibold'
+                    className='inline-flex min-w-16 items-center justify-center rounded-md px-2.5 py-1 font-semibold'
                 >
                     {subuser.twoFactor ? 'Yes' : 'No'}
                 </Badge>
@@ -137,7 +137,7 @@ export default function SubuserList({ model, className }: ViewProps<'server.subu
         <div className={className}>
             <section className={`${glassCard} overflow-hidden`}>
                 <div className='flex flex-wrap items-center gap-3 border-b border-border px-5 py-4'>
-                    <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary [&_svg]:size-5'>
+                    <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary [&_svg]:size-5'>
                         <Icon icon={Users} aria-hidden />
                     </span>
                     <div className='min-w-0 flex-1'>

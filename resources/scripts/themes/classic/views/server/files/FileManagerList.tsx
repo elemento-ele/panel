@@ -46,7 +46,7 @@ export default function FileManagerList({ model, className }: ViewProps<'server.
     return (
         <div className={cn('mt-4', className)}>
             {model.truncated && (
-                <div className='mx-4 mb-3 rounded-xl bg-warning p-3 sm:mx-5'>
+                <div className='mx-4 mb-3 rounded-lg bg-warning p-3 sm:mx-5'>
                     <p className='text-center text-sm text-warning-foreground'>
                         This directory is too large to display in the browser, limiting output to first 250 files.
                     </p>

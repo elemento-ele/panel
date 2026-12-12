@@ -50,7 +50,7 @@ function columns(model: ScheduleListModel): TableColumn<ScheduleSummary>[] {
             sortValue: (schedule) => schedule.name,
             cell: (schedule) => (
                 <div className='flex min-w-44 items-center gap-3'>
-                    <span className='flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary [&_svg]:size-5'>
+                    <span className='flex size-10 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary [&_svg]:size-5'>
                         <Icon icon={Clock} aria-hidden />
                     </span>
                     <div className='min-w-0'>
@@ -110,7 +110,7 @@ function columns(model: ScheduleListModel): TableColumn<ScheduleSummary>[] {
                     <Badge
                         tone={status === 'Active' ? 'success' : 'neutral'}
                         variant='soft'
-                        className='inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold'
+                        className='inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold'
                     >
                         <span
                             aria-hidden
@@ -165,7 +165,7 @@ export default function ScheduleList({ model, className }: ViewProps<'server.sch
         <div className={className}>
             <section className={`${glassCard} overflow-hidden`}>
                 <div className='flex flex-wrap items-center gap-3 border-b border-border px-5 py-4'>
-                    <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary [&_svg]:size-5'>
+                    <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary [&_svg]:size-5'>
                         <Icon icon={FileClock} aria-hidden />
                     </span>
                     <div className='min-w-0 flex-1'>

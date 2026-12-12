@@ -67,7 +67,9 @@ function mainEntryChunks(entry: string) {
                 chunks.add(fileName);
                 chunk.imports.forEach(visit);
             };
-            const main = Object.values(bundle).find((output) => output.type === 'chunk' && output.facadeModuleId === entry);
+            const main = Object.values(bundle).find(
+                (output) => output.type === 'chunk' && output.facadeModuleId === entry
+            );
 
             chunks.clear();
             if (main) {
@@ -99,6 +101,14 @@ export default defineConfig(({ mode }) => {
             alias: {
                 '@': fileURLToPath(new URL('./resources/scripts', import.meta.url)),
                 '@feature': fileURLToPath(new URL('./resources/scripts/components/server/features', import.meta.url)),
+                // Monaco's exports map rewrites every subpath to a .js file, so its
+                // codicon stylesheet needs pointing at the real file.
+                'monaco-editor/base/browser/ui/codicons/codicon/codicon.css': fileURLToPath(
+                    new URL(
+                        './node_modules/monaco-editor/esm/vs/base/browser/ui/codicons/codicon/codicon.css',
+                        import.meta.url
+                    )
+                ),
             },
         },
         plugins: [

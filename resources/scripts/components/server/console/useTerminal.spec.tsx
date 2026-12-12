@@ -127,7 +127,7 @@ vi.mock('ghostty-web', () => ({
 
 // jsdom resolves neither var() nor canvas colours, so probes read `var(--token)` from this map.
 const tokens = new Map<string, string>();
-let fontSize = '12px';
+let fontFamily = 'monospace';
 
 let useTerminal: typeof UseTerminal;
 let notifyThemeChange: typeof NotifyThemeChange;
@@ -153,7 +153,7 @@ describe('useTerminal', () => {
         ({ notifyThemeChange } = await import('@/lib/theme'));
         ghostty.load.mockReset();
         ghostty.load.mockImplementation(async () => ({}));
-        fontSize = '12px';
+        fontFamily = 'monospace';
         terminals.length = 0;
         tokens.clear();
         tokens.set('--terminal-foreground', '#cccccc');
@@ -165,8 +165,8 @@ describe('useTerminal', () => {
 
             return {
                 color: token ? (tokens.get(token) ?? '#000001') : declared,
-                fontFamily: 'monospace',
-                fontSize,
+                fontFamily,
+                fontSize: '13px',
             } as CSSStyleDeclaration;
         });
     });
@@ -226,6 +226,18 @@ describe('useTerminal', () => {
         await waitFor(() => expect(terminals).toHaveLength(1));
 
         expect(terminals[0].options.smoothScrollDuration).toBe(0);
+    });
+
+    it('keeps a deep scrollback at a readable size, with a visible cursor', async () => {
+        render(<Harness />);
+        await waitFor(() => expect(terminals).toHaveLength(1));
+
+        expect(terminals[0].options.scrollback).toBe(10_000);
+        expect(terminals[0].options.fontSize).toBe(13);
+        expect(terminals[0].options.cursorStyle).toBe('block');
+        // The cursor token equals the background; the cursor is drawn in the foreground instead.
+        expect(terminals[0].options.theme?.cursor).toBe('#cccccc');
+        expect(terminals[0].options.theme?.cursorAccent).toBe('#1e2430');
     });
 
     it('keeps the on-screen keyboard closed when the read-only terminal takes focus', async () => {
@@ -392,7 +404,7 @@ describe('useTerminal', () => {
 
     it('reports terminal styles that cannot be resolved instead of loading forever', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
-        fontSize = 'auto';
+        fontFamily = '';
         const { container, getByRole } = render(<Harness />);
 
         await waitFor(() =>
@@ -402,7 +414,7 @@ describe('useTerminal', () => {
             )
         );
 
-        fontSize = '12px';
+        fontFamily = 'monospace';
         fireEvent.click(getByRole('button'));
 
         await waitFor(() => expect(terminals).toHaveLength(1));

@@ -57,7 +57,7 @@ export function UploadButton({ model }: { model: FileManagerModel }) {
                         }}
                     >
                         <div className='w-full flex items-center justify-center pointer-events-none'>
-                            <div className='mx-10 flex w-full max-w-sm items-center space-x-4 rounded-2xl border border-primary/50 bg-popover/90 p-6 shadow-2xl backdrop-blur-md'>
+                            <div className='mx-10 flex w-full max-w-sm items-center space-x-4 rounded-lg border border-primary/50 bg-popover/90 p-6 shadow-md'>
                                 <CloudUpload className='w-10 h-10 shrink-0' />
                                 <p className='font-header flex-1 text-lg text-foreground text-center'>
                                     Drag and drop files to upload.

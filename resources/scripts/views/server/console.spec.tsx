@@ -227,6 +227,48 @@ describe('server.terminal', () => {
         expect(input).toHaveValue('');
     });
 
+    it('restores the draft after stepping through history, completes command names, and ignores blanks', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        await renderServer(<View name='server.terminal' />);
+        const input = screen.getByRole('textbox', { name: 'Console command input.' });
+
+        fireEvent.change(input, { target: { value: 'list' } });
+        fireEvent.keyDown(input, { key: 'Enter' });
+        fireEvent.change(input, { target: { value: 'say he' } });
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        expect(input).toHaveValue('list');
+        fireEvent.keyDown(input, { key: 'ArrowDown' });
+        expect(input).toHaveValue('say he');
+
+        fireEvent.change(input, { target: { value: 'gamemo' } });
+        fireEvent.keyDown(input, { key: 'Tab' });
+        expect(input).toHaveValue('gamemode ');
+
+        send.mockClear();
+        fireEvent.change(input, { target: { value: '   ' } });
+        fireEvent.keyDown(input, { key: 'Enter' });
+        expect(send).not.toHaveBeenCalledWith('send command', expect.anything());
+    });
+
+    it('shows connection state and opens search over the output', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        await renderServer(<View name='server.terminal' />);
+
+        expect(screen.getByText('Connected')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Clear console (Ctrl+L)' })).toBeInTheDocument();
+        expect(screen.queryByRole('textbox', { name: 'Search console output.' })).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Search output (Ctrl+F)' }));
+        const search = screen.getByRole('textbox', { name: 'Search console output.' });
+
+        fireEvent.change(search, { target: { value: 'done' } });
+        // The terminal never finishes loading in this harness, so there is no output to match.
+        expect(await screen.findByText('No results')).toBeInTheDocument();
+
+        fireEvent.keyDown(search, { key: 'Escape' });
+        expect(screen.queryByRole('textbox', { name: 'Search console output.' })).not.toBeInTheDocument();
+    });
+
     it('has no command line without the console permission', async () => {
         await renderServer(<View name='server.terminal' />, { owner: false, permissions: ['control.start'] });
 

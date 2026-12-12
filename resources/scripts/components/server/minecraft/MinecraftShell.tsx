@@ -67,7 +67,7 @@ export function BrowseShell({
                 ))}
             </div>
             <div className='mt-4 flex gap-3'>
-                <label className='flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-border bg-input px-3 py-2.5 backdrop-blur-md focus-within:border-primary/60'>
+                <label className='flex min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-border bg-input px-3 py-2.5 focus-within:border-primary/60'>
                     <Search className='size-4 shrink-0 text-muted-foreground' aria-hidden />
                     <input
                         value={query}

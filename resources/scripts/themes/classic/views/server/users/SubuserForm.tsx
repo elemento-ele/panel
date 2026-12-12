@@ -29,7 +29,7 @@ interface Selection {
 const PermissionRowContainer = ({ className, ...props }: ComponentProps<'label'> & { htmlFor: string }) => (
     <label
         className={cn(
-            'flex items-center border border-transparent rounded-xl md:p-2 transition-colors duration-75 normal-case',
+            'flex items-center border border-transparent rounded-lg md:p-2 transition-colors duration-75 normal-case',
             '[&:not(.disabled)]:cursor-pointer [&:not(.disabled):hover]:border-primary/30 [&:not(.disabled):hover]:bg-popover/60',
             'not-first-of-type:mt-4 sm:not-first-of-type:mt-2',
             '[&.disabled]:opacity-50',
@@ -191,7 +191,7 @@ function FormContent({
                             </div>
                         </div>
                         {model.restricted && (
-                            <div className='mt-4 rounded-r-2xl border border-border border-l-4 border-l-primary bg-card/80 px-4 py-3 backdrop-blur-md'>
+                            <div className='mt-4 rounded-r-lg border border-border border-l-2 border-l-primary bg-card/80 px-4 py-3'>
                                 <p className='text-sm text-muted-foreground'>
                                     Only permissions which your account is currently assigned may be selected when
                                     creating or modifying other users.

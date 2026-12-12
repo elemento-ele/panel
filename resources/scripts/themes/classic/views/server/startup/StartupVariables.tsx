@@ -65,7 +65,7 @@ function VariableControl({ model, variable }: { model: StartupVariablesModel; va
                     name={variable.key}
                     value={value}
                     placeholder={variable.defaultValue}
-                    className='rounded-xl border-border bg-popover/60 px-3.5 py-2.5 hover:border-primary/40 focus:border-primary/60'
+                    className='rounded-lg border-border bg-popover/60 px-3.5 py-2.5 hover:border-primary/40 focus:border-primary/60'
                 />
             )}
         </InputSpinner>
@@ -78,7 +78,7 @@ function VariableBox({ model, variable }: { model: StartupVariablesModel; variab
             <h3 className='flex flex-wrap items-center gap-2 text-sm font-bold tracking-wide text-primary uppercase'>
                 {variable.name}
                 {!variable.editable && (
-                    <Badge variant='soft' className='rounded-full normal-case'>
+                    <Badge variant='soft' className='normal-case'>
                         Read Only
                     </Badge>
                 )}
@@ -95,7 +95,7 @@ export default function StartupVariables({ model, className }: ViewProps<'server
     return (
         <div className={className}>
             <div className='mt-8 mb-4 flex items-center gap-3'>
-                <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-lg [&_svg]:size-5'>
+                <span className='flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary [&_svg]:size-5'>
                     <Icon icon={CodeXml} aria-hidden />
                 </span>
                 <h2 className='text-xl font-semibold text-foreground'>Variables</h2>

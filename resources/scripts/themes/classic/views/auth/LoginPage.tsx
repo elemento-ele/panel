@@ -42,7 +42,7 @@ export default function LoginPage({ model, className }: ViewProps<'page.auth.log
                     size='xlarge'
                     disabled={!model.canSubmit}
                     isLoading={model.submitting}
-                    className='rounded-lg border-primary bg-primary py-3.5 text-base font-semibold normal-case tracking-normal text-foreground transition-colors hover:border-primary/80 hover:bg-primary/80'
+                    className='rounded-lg border-primary bg-primary py-3.5 text-base font-semibold normal-case tracking-normal text-primary-foreground transition-colors hover:border-primary/80 hover:bg-primary/85'
                 >
                     Sign in &rarr;
                 </Button>

@@ -16,8 +16,8 @@ import type { AppSearchModel, ViewProps } from '@/sdk/theme';
 import { TextField } from '../shared/fields';
 
 const resultClass = [
-    'flex items-center bg-muted p-4 rounded-xl border border-border no-underline transition-[background-color,border-color,color] duration-150',
-    'hover:shadow-sm hover:border-primary/50',
+    'flex items-center bg-muted p-4 rounded-lg border border-border no-underline transition-[background-color,border-color,color] duration-150',
+    'hover:border-primary/50',
     'not-last-of-type:mb-2',
 ].join(' ');
 
@@ -62,7 +62,7 @@ function Results({ model }: { model: AppSearchModel }) {
                         </p>
                     </div>
                     <div className='flex-none text-right'>
-                        <span className='text-xs py-1 px-2 bg-primary/15 text-primary rounded-full font-medium'>
+                        <span className='text-xs py-1 px-2 bg-primary/10 text-primary rounded-md font-medium'>
                             {result.node}
                         </span>
                     </div>
@@ -95,7 +95,7 @@ export default function Search({ model, className }: ViewProps<'app.search'>) {
                 aria-label='Search'
                 aria-keyshortcuts={model.shortcut.aria}
                 className={cn(
-                    'flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-card/80 px-3 py-2.5 text-left text-sm text-muted-foreground backdrop-blur-md transition-colors duration-150 hover:border-primary/50 hover:text-foreground',
+                    'flex w-full cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2 text-left text-sm text-muted-foreground transition-colors duration-150 hover:border-primary/50 hover:text-foreground',
                     className
                 )}
                 onClick={model.show}

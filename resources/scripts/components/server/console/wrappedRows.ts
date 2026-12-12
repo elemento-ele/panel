@@ -1,6 +1,27 @@
-import type { Terminal } from 'ghostty-web';
-
-export type WrappedRowSource = Pick<Terminal, 'buffer' | 'getScrollbackLength'>;
+/**
+ * The slice of a terminal these helpers read, structurally: a real Ghostty
+ * terminal satisfies it, and so does a test fake with only a buffer.
+ */
+export interface WrappedRowSource {
+    readonly buffer: {
+        readonly active: {
+            getLine: (row: number) =>
+                | {
+                      readonly length: number;
+                      readonly isWrapped: boolean;
+                      getCell: (col: number) =>
+                          | {
+                                getChars: () => string;
+                                getCodepoint: () => number;
+                                getWidth: () => number;
+                            }
+                          | undefined;
+                  }
+                | undefined;
+        };
+    };
+    getScrollbackLength: () => number;
+}
 
 const MAX_JOINED_ROWS = 64;
 

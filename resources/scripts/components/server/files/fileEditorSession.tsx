@@ -2,18 +2,26 @@ import { createContext, use, useCallback, useMemo, useRef, useState, type Compon
 import { basename, dirname, join, normalize } from 'pathe';
 import { useLocation, useNavigate, useParams, useRouter } from '@tanstack/react-router';
 import { httpErrorToHuman } from '@/api/http';
-import { useSaveFileContent, useServerFileContent, writeFileContentsInput } from '@/api/server/files/queries';
+import {
+    useFileDownloadUrl,
+    useSaveFileContent,
+    useServerFileContent,
+    useServerFiles,
+    writeFileContentsInput,
+} from '@/api/server/files/queries';
 import { useCurrentServer } from '@/api/server/queries';
-import CodemirrorEditor from '@/components/elements/LazyCodemirrorEditor';
+import MonacoEditor from '@/components/elements/LazyMonacoEditor';
 import { useDialogState } from '@/components/elements/dialog';
 import { encodePathSegments, hashToPath } from '@/helpers';
 import { clearNewFileDraft, readNewFileDraft, writeNewFileDraft } from '@/lib/fileDrafts';
+import { editorBlockForFile, isFileTooLargeError } from '@/lib/fileKind';
 import modes from '@/modes';
 import { useDebouncedCallback } from '@/plugins/useDebouncedCallback';
 import { useNavigationBlocker } from '@/plugins/useNavigationBlocker';
 import { usePermissions } from '@/plugins/usePermissions';
 import type { FileEditorCanvasProps, FileEditorModel, FileEditorPageModel } from '@/views/server/files';
 import { fileBreadcrumbs } from './breadcrumbs';
+import FileInfoPanel from './FileInfoPanel';
 import FileNameModal from './FileNameModal';
 
 const FileEditorPageContext = createContext<FileEditorPageModel | null>(null);
@@ -42,7 +50,7 @@ export function FileEditorCanvas({ className }: FileEditorCanvasProps) {
     const [initialContent] = useState(model.read);
 
     return (
-        <CodemirrorEditor
+        <MonacoEditor
             className={className}
             mode={model.language}
             initialContent={initialContent}
@@ -234,6 +242,88 @@ function FileEditSession({ id, uuid, file, isNew, content, children }: FileEditS
 }
 
 /**
+ * Why this file must not open in the editor, if it must not. A binary file (jar,
+ * zip, image…) is known from its name alone, so its contents are never fetched.
+ * The directory listing, usually already cached from the file manager, adds the
+ * size and mimetype so oversized text files get the same info/download view, and
+ * a size the listing did not know can still hit the backend's own limit — that
+ * rejection becomes the same view, not an error page.
+ */
+function useEditorBlock(uuid: string, file: string, name: string | null, hasFile: boolean, failed: string | null) {
+    const binaryBlock = hasFile && name ? editorBlockForFile({ name }) : null;
+    const listing = useServerFiles(hasFile ? uuid : '', dirname(file));
+    const listed = listing.data?.data?.find((entry) => entry.attributes.name === name)?.attributes;
+    const listedBlock =
+        hasFile && name && listed ? editorBlockForFile({ name, size: listed.size, mimetype: listed.mimetype }) : null;
+    const tooLarge = isFileTooLargeError(failed)
+        ? { reason: 'too-large' as const, message: 'This file is too large to open in the file editor.' }
+        : null;
+
+    return { block: binaryBlock ?? listedBlock ?? tooLarge, binaryBlock, listed };
+}
+
+/** The document captured once per file; later cache writes must not replace the buffer. */
+function useOpenedContent(key: string, load: () => string | undefined): { key: string; content: string } | null {
+    const [opened, setOpened] = useState<{ key: string; content: string } | null>(null);
+
+    if (opened?.key !== key) {
+        const loaded = load();
+
+        if (loaded !== undefined) {
+            setOpened({ key, content: loaded });
+        }
+    }
+
+    return opened?.key === key ? opened : null;
+}
+
+/** Undefined while an existing file's content is still loading. */
+function loadEditorContent(args: {
+    hasFile: boolean;
+    isEditingFile: boolean;
+    isFetching: boolean;
+    data: string | undefined;
+    uuid: string;
+    file: string;
+}): string | undefined {
+    if (args.hasFile) {
+        return args.isFetching ? undefined : args.data;
+    }
+
+    return args.isEditingFile ? '' : readNewFileDraft(args.uuid, args.file);
+}
+
+interface BlockedFileProps {
+    page: FileEditorPageModel;
+    name: string;
+    file: string;
+    message: string;
+    listed: { size: number | null; mimetype: string; modified_at: string } | undefined;
+    downloading: boolean;
+    onDownload: () => void;
+    onBack: () => void;
+}
+
+/** A binary or oversized file: info and a download, in place of the editor. */
+function BlockedFile({ page, name, file, message, listed, downloading, onDownload, onBack }: BlockedFileProps) {
+    return (
+        <FileEditorPageContext.Provider value={page}>
+            <FileInfoPanel
+                name={name}
+                path={file}
+                message={message}
+                size={listed?.size}
+                mimetype={listed?.mimetype}
+                modifiedAt={listed?.modified_at}
+                downloading={downloading}
+                onDownload={onDownload}
+                onBack={onBack}
+            />
+        </FileEditorPageContext.Provider>
+    );
+}
+
+/**
  * The editor route's engine frame around its page view: it loads the document, holds the editing
  * session with its unsaved-changes guard, and asks a new file's name, whatever the theme renders.
  */
@@ -249,46 +339,47 @@ export default function FileEditorFrame({ children }: { children?: ReactNode }) 
     const uuid = server.attributes.uuid;
 
     const hasFile = isEditingFile && file !== '/';
-    const { data, error, isFetching } = useServerFileContent(uuid, file, hasFile);
+    const name = isEditingFile ? basename(file) || null : null;
+
+    const binaryBlock = hasFile && name ? editorBlockForFile({ name }) : null;
+    const { data, error, isFetching } = useServerFileContent(uuid, file, hasFile && !binaryBlock);
+    const { mutateAsync: downloadUrl, isPending: downloading } = useFileDownloadUrl();
     const key = `${uuid}:${action}:${file}`;
 
-    // Captured once per document; later cache writes must not replace the buffer.
-    const [opened, setOpened] = useState<{ key: string; content: string } | null>(null);
-
-    // Undefined while an existing file's content is still loading.
-    const loadContent = () => {
-        if (hasFile) {
-            return isFetching ? undefined : data;
-        }
-
-        if (isEditingFile) {
-            return '';
-        }
-
-        return readNewFileDraft(uuid, file);
-    };
-
-    if (opened?.key !== key) {
-        const loaded = loadContent();
-
-        if (loaded !== undefined) {
-            setOpened({ key, content: loaded });
-        }
-    }
-
-    const ready = opened?.key === key;
+    const opened = useOpenedContent(key, () =>
+        loadEditorContent({ hasFile, isEditingFile, isFetching, data, uuid, file })
+    );
+    const ready = opened !== null;
     const failed = hasFile && !ready && error ? httpErrorToHuman(error) : null;
-    const name = isEditingFile ? basename(file) || null : null;
+    const { block, listed } = useEditorBlock(uuid, file, name, hasFile, failed);
+    const blocked = block !== null;
     const page = useMemo<FileEditorPageModel>(
         () => ({
             breadcrumbs: fileBreadcrumbs(id, name ? dirname(file) : file, true),
             file: name,
-            loading: !ready && !failed,
-            error: failed,
+            loading: !ready && !failed && !blocked,
+            error: blocked ? null : failed,
             back: () => router.history.back(),
         }),
-        [id, file, name, ready, failed, router]
+        [id, file, name, ready, failed, blocked, router]
     );
+
+    if (block && name) {
+        return (
+            <BlockedFile
+                page={page}
+                name={name}
+                file={file}
+                message={block.message}
+                listed={listed}
+                downloading={downloading}
+                onDownload={() => {
+                    void downloadUrl({ uuid, file }).then((url) => window.location.assign(url));
+                }}
+                onBack={() => router.history.back()}
+            />
+        );
+    }
 
     return (
         <FileEditorPageContext.Provider value={page}>
@@ -299,7 +390,7 @@ export default function FileEditorFrame({ children }: { children?: ReactNode }) 
                     uuid={uuid}
                     file={file}
                     isNew={!isEditingFile}
-                    content={opened.content}
+                    content={opened!.content}
                 >
                     {children}
                 </FileEditSession>

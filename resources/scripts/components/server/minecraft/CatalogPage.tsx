@@ -1,5 +1,16 @@
 import { useState, type ReactNode } from 'react';
-import { Download, ExternalLink, Info, Search, Star, Trash2, type LucideIcon } from 'lucide-react';
+import {
+    Blocks,
+    Download,
+    ExternalLink,
+    Info,
+    Package,
+    Puzzle,
+    Search,
+    Star,
+    Trash2,
+    type LucideIcon,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import {
     useCatalogSearch,
@@ -18,11 +29,13 @@ import { InfoStrip, darkButton, glassCard, orangeButton } from '@/components/ele
 import { cn } from '@/lib/cn';
 import { ConfirmDialog, MinecraftPage } from './MinecraftShell';
 
+const catalogIcons = { plugin: Puzzle, mod: Blocks, modpack: Package } satisfies Record<CatalogType, LucideIcon>;
+
 const compact = (value: number) =>
     new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 }).format(value);
 
 const selectClass =
-    'rounded-xl border border-border bg-input px-3 py-2.5 text-sm text-foreground outline-none backdrop-blur-md focus:border-primary/60';
+    'rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/60';
 
 function VersionList({
     versions,
@@ -85,6 +98,8 @@ function HitCard({
     onSelect: () => void;
     children: ReactNode;
 }) {
+    const Glyph = catalogIcons[type];
+
     return (
         <div className={cn(glassCard, 'flex flex-col p-5')}>
             <div className='flex items-start gap-3.5'>
@@ -92,11 +107,11 @@ function HitCard({
                     <img
                         src={hit.icon_url}
                         alt=''
-                        className='size-14 shrink-0 rounded-xl border border-border object-cover'
+                        className='size-14 shrink-0 rounded-lg border border-border object-cover'
                     />
                 ) : (
-                    <span className='flex size-14 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 font-header text-lg font-bold text-primary'>
-                        {hit.title.slice(0, 1)}
+                    <span className='flex size-14 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary [&_svg]:size-6'>
+                        <Glyph aria-hidden />
                     </span>
                 )}
                 <div className='min-w-0 flex-1'>
@@ -434,7 +449,7 @@ export function CatalogPage({
                             setSubmitted(query.trim());
                         }}
                     >
-                        <label className='flex min-w-52 flex-1 items-center gap-2.5 rounded-xl border border-border bg-input px-3 py-2.5 backdrop-blur-md focus-within:border-primary/60'>
+                        <label className='flex min-w-52 flex-1 items-center gap-2.5 rounded-lg border border-border bg-input px-3 py-2.5 focus-within:border-primary/60'>
                             <Search className='size-4 shrink-0 text-muted-foreground' aria-hidden />
                             <input
                                 value={query}

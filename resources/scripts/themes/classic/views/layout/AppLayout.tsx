@@ -67,9 +67,9 @@ const icons = new Map<string, LucideIcon>([
 ]);
 
 const itemClass = [
-    'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium no-underline',
+    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium no-underline',
     'text-muted-foreground transition-colors duration-150',
-    'hover:bg-popover/70 hover:text-foreground active:bg-popover/80',
+    'hover:bg-popover hover:text-foreground active:bg-popover',
     'hostimet-nav-item',
 ].join(' ');
 
@@ -87,7 +87,7 @@ function Logo({ model }: { model: AppLayoutModel }) {
                 <>
                     <span
                         aria-hidden
-                        className='flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/50 hostimet-gradient-soft font-header text-base font-bold text-primary'
+                        className='flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 font-header text-base font-bold text-primary'
                     >
                         H
                     </span>
@@ -273,7 +273,7 @@ function AccountFooter({ model }: { model: AppLayoutModel }) {
     return (
         <div className='mt-auto border-t border-border pt-3'>
             <AppLinks model={model} only={['account']} />
-            <div className='mt-2 flex items-center gap-2.5 rounded-xl px-3 py-2'>
+            <div className='mt-2 flex items-center gap-2.5 rounded-lg px-3 py-2'>
                 <span className='flex size-8 shrink-0 items-center overflow-hidden rounded-full'>
                     <Avatar name={model.user.uuid} image={model.user.avatar} />
                 </span>
@@ -303,7 +303,7 @@ export default function AppLayout({ model, className, children }: ViewProps<'lay
     return (
         <div className={cn('flex min-h-dvh w-full', className)}>
             <SpinnerOverlay visible={model.signingOut} />
-            <aside className='sticky top-0 hidden h-dvh w-sidebar shrink-0 flex-col overflow-y-auto border-r border-border bg-card/60 px-3 py-5 backdrop-blur-xl lg:flex'>
+            <aside className='sticky top-0 hidden h-dvh w-sidebar shrink-0 flex-col overflow-y-auto border-r border-border bg-card px-3 py-5 lg:flex'>
                 <Logo model={model} />
                 <div className='mt-6 flex flex-1 flex-col gap-0.5'>
                     <Slot name='nav.items.before' />
@@ -323,7 +323,7 @@ export default function AppLayout({ model, className, children }: ViewProps<'lay
                             href='https://hostimet.com'
                             target='_blank'
                             rel='noopener noreferrer'
-                            className='hidden rounded-full border border-border bg-card/80 px-4 py-2 text-sm font-semibold text-foreground no-underline backdrop-blur-md transition-colors hover:border-primary/50 sm:inline-block'
+                            className='hidden rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-semibold text-foreground no-underline transition-colors hover:border-primary/50 hover:bg-popover sm:inline-block'
                         >
                             Support center
                         </a>
