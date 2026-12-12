@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#05080f">
+        <title>Hostimet — Offline</title>
+        <style>
+            body {
+                margin: 0;
+                min-height: 100dvh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: #05080f;
+                color: #f1f5f9;
+                font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+                padding: 1rem;
+                box-sizing: border-box;
+            }
+            main {
+                max-width: 24rem;
+                text-align: center;
+                border: 1px solid rgb(148 163 184 / 0.16);
+                border-radius: 0.5rem;
+                background: rgb(13 20 38 / 0.72);
+                padding: 2rem 1.5rem;
+            }
+            .mark {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 3rem;
+                height: 3rem;
+                border-radius: 0.5rem;
+                border: 1px solid rgb(255 122 26 / 0.3);
+                background: rgb(255 122 26 / 0.1);
+                color: #ff7a1a;
+                font-size: 1.5rem;
+                font-weight: 700;
+            }
+            h1 { font-size: 1.25rem; margin: 1rem 0 0.5rem; }
+            p { color: #94a3b8; font-size: 0.9375rem; line-height: 1.5; margin: 0 0 1.25rem; }
+            button {
+                border: 1px solid #ff7a1a;
+                background: #ff7a1a;
+                color: #fff;
+                font-weight: 600;
+                font-size: 0.9375rem;
+                border-radius: 0.5rem;
+                padding: 0.625rem 1.25rem;
+                cursor: pointer;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <span class="mark" aria-hidden="true">H</span>
+            <h1>You are offline</h1>
+            <p>
+                Hostimet needs a connection to show your servers — nothing is cached or faked here.
+                Check your connection, then try again.
+            </p>
+            <button type="button" onclick="window.location.reload()">Try again</button>
+        </main>
+    </body>
+</html>

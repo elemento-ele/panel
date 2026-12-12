@@ -20,6 +20,7 @@ import { useAdminVersion } from '@/api/admin/version/queries';
 import type { AdminVersion } from '@/api/admin/version/queries';
 import PageContentBlock from '@/components/elements/PageContentBlock';
 import OverviewVersionCard from '@/components/admin/overview/OverviewVersionCard';
+import NodeHealthSection from '@/components/admin/overview/NodeHealthSection';
 import Spinner from '@/components/elements/Spinner';
 import { darkButton, glassCard, sectionLabel } from '@/components/elements/Hostimet';
 import { httpErrorToHuman } from '@/api/http';
@@ -73,6 +74,7 @@ export default function OverviewContainer() {
                 </p>
             </div>
             <Slot name='panel.overview.before' />
+            <NodeHealthSection />
             {version ? (
                 <>
                     <OverviewVersionCard version={version} />

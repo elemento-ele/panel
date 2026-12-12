@@ -32,10 +32,12 @@ use Pterodactyl\Http\Controllers\Api\Admin\Nodes\ConfigurationController;
 use Pterodactyl\Http\Controllers\Api\Admin\Nodes\DeleteAllocationBlockController;
 use Pterodactyl\Http\Controllers\Api\Admin\Nodes\DeployTokenController;
 use Pterodactyl\Http\Controllers\Api\Admin\Nodes\NodeController;
+use Pterodactyl\Http\Controllers\Api\Admin\Nodes\NodeHealthController;
 use Pterodactyl\Http\Controllers\Api\Admin\Nodes\SystemInformationController;
 use Pterodactyl\Http\Controllers\Api\Admin\Nodes\UniqueIpsController;
 use Pterodactyl\Http\Controllers\Api\Admin\Nodes\UtilizationController;
 use Pterodactyl\Http\Controllers\Api\Admin\Servers\BuildController;
+use Pterodactyl\Http\Controllers\Api\Admin\Servers\BulkPowerController;
 use Pterodactyl\Http\Controllers\Api\Admin\Servers\DatabaseController;
 use Pterodactyl\Http\Controllers\Api\Admin\Servers\DetailsController;
 use Pterodactyl\Http\Controllers\Api\Admin\Servers\ExternalController as ServerExternalController;
@@ -186,6 +188,7 @@ Route::prefix('/servers')->name('api.admin.servers')->group(function (): void {
     Route::get('/{server:admin_identifier}', [ServerController::class, 'show'])->name('.view');
 
     Route::post('/', [ServerController::class, 'store'])->name('.store');
+    Route::post('/bulk-power', BulkPowerController::class)->name('.bulk-power');
 
     Route::put('/{server:admin_identifier}/details', DetailsController::class)->name('.details');
     Route::put('/{server:admin_identifier}/build', BuildController::class)->name('.build');
@@ -243,6 +246,8 @@ Route::prefix('/servers/{server:admin_identifier}/backups')->name('api.admin.ser
 */
 Route::prefix('/nodes')->name('api.admin.nodes')->group(function (): void {
     Route::get('/', [NodeController::class, 'index']);
+    // `/health` before `/{node}` so the literal is not bound as a node id.
+    Route::get('/health', NodeHealthController::class)->name('.health');
     Route::get('/{node:id}', [NodeController::class, 'show'])->name('.view');
     Route::get('/{node:id}/configuration', ConfigurationController::class)->middleware(RequireSessionAuthentication::class)->name('.configuration');
 

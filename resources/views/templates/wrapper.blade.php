@@ -14,7 +14,7 @@
                  replaces the panel's default instead of adding a second one. An uploaded
                  logo is the default icon. --}}
             @unless ($extensionHead->replaces('link', 'apple-touch-icon'))
-                <link rel="apple-touch-icon" sizes="180x180" href="{{ $siteConfiguration['logo'] ?? '/favicons/apple-touch-icon.png' }}">
+                <link rel="apple-touch-icon" sizes="180x180" href="{{ $siteConfiguration['logo'] ?? '/assets/pwa/icon-180.png' }}">
             @endunless
             @unless ($extensionHead->replaces('link', 'icon'))
                 @isset($siteConfiguration['logo'])
@@ -26,7 +26,7 @@
                 @endisset
             @endunless
             @unless ($extensionHead->replaces('link', 'manifest'))
-                <link rel="manifest" href="/favicons/manifest.json">
+                <link rel="manifest" href="/manifest.webmanifest">
             @endunless
             @unless ($extensionHead->replaces('link', 'mask-icon'))
                 <link rel="mask-icon" href="/favicons/safari-pinned-tab.svg" color="#3d7bfd">
@@ -41,6 +41,10 @@
                  A theme-color registered by an extension is left exactly as rendered. --}}
             @unless ($extensionHead->replaces('meta', 'theme-color'))
                 <meta name="theme-color" content="#05080f" data-theme-token>
+                <meta name="mobile-web-app-capable" content="yes">
+                <meta name="apple-mobile-web-app-capable" content="yes">
+                <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+                <meta name="apple-mobile-web-app-title" content="Hostimet">
             @endunless
             {{ $extensionHead }}
         @show

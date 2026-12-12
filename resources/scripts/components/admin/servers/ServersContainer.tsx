@@ -1,11 +1,13 @@
 import { useExtensionTableColumns } from '@/extensions/tableColumns';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { keepPreviousData } from '@tanstack/react-query';
 import {
     getCoreRowModel,
     useReactTable,
+    type ColumnDef,
     type OnChangeFn,
     type PaginationState,
+    type RowSelectionState,
     type SortingState,
 } from '@tanstack/react-table';
 import {
@@ -27,6 +29,7 @@ import { Search, Server } from 'lucide-react';
 import { httpErrorToHuman } from '@/api/http';
 import { ServerError } from '@/components/elements/ScreenBlock';
 import CreateServerButton from '@/components/admin/servers/CreateServerButton';
+import BulkPowerBar from '@/components/admin/servers/BulkPowerBar';
 
 const emptyServers: AdminServer[] = [];
 
@@ -101,7 +104,35 @@ export default function ServersContainer() {
     );
 
     const extensionColumns = useExtensionTableColumns('admin.servers');
-    const columns = useMemo(() => [...serverColumns, ...extensionColumns], [extensionColumns]);
+    const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+    const selectionColumn = useMemo<ColumnDef<AdminServer>>(
+        () => ({
+            id: 'select',
+            enableSorting: false,
+            header: ({ table }) => (
+                <input
+                    type='checkbox'
+                    aria-label='Select all servers on this page'
+                    checked={table.getIsAllPageRowsSelected()}
+                    onChange={table.getToggleAllPageRowsSelectedHandler()}
+                />
+            ),
+            cell: ({ row }) => (
+                <input
+                    type='checkbox'
+                    aria-label={`Select ${row.original.attributes.name}`}
+                    checked={row.getIsSelected()}
+                    onChange={row.getToggleSelectedHandler()}
+                />
+            ),
+            meta: { headerClassName: 'w-10', cellClassName: 'w-10' },
+        }),
+        []
+    );
+    const columns = useMemo(
+        () => [selectionColumn, ...serverColumns, ...extensionColumns],
+        [selectionColumn, extensionColumns]
+    );
     const table = useReactTable({
         data: servers?.data ?? emptyServers,
         columns,
@@ -111,7 +142,9 @@ export default function ServersContainer() {
         manualSorting: true,
         rowCount: paginationMetadata?.total ?? 0,
         enableMultiSort: false,
-        state: { pagination, sorting },
+        enableRowSelection: true,
+        onRowSelectionChange: setRowSelection,
+        state: { pagination, sorting, rowSelection },
         onPaginationChange,
         onSortingChange,
     });
@@ -154,6 +187,12 @@ export default function ServersContainer() {
                 </div>
                 <CreateServerButton />
             </form>
+            <BulkPowerBar
+                selectedIds={Object.keys(rowSelection)
+                    .filter((id) => rowSelection[id])
+                    .map(Number)}
+                onClear={() => setRowSelection({})}
+            />
             {servers ? (
                 <>
                     <DataTable

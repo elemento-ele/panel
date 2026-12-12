@@ -123,6 +123,7 @@ return [
             'delete' => 'Deleted a task for the :name schedule',
         ],
         'settings' => [
+            'egg' => 'Changed the server egg from :old to :new',
             'rename' => 'Renamed the server from :old to :new',
             'description' => 'Changed the server description from :old to :new',
         ],

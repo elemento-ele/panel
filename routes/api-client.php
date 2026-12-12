@@ -14,6 +14,7 @@ use Pterodactyl\Http\Controllers\Api\Client\ExtensionProgressController;
 use Pterodactyl\Http\Controllers\Api\Client\Servers\BackupController;
 use Pterodactyl\Http\Controllers\Api\Client\Servers\CommandController;
 use Pterodactyl\Http\Controllers\Api\Client\Servers\DatabaseController;
+use Pterodactyl\Http\Controllers\Api\Client\Servers\EggChangerController;
 use Pterodactyl\Http\Controllers\Api\Client\Servers\FileController;
 use Pterodactyl\Http\Controllers\Api\Client\Servers\FileUploadController;
 use Pterodactyl\Http\Controllers\Api\Client\Servers\LogController;
@@ -231,5 +232,8 @@ Route::group([
         Route::post('/rename', [SettingsController::class, 'rename']);
         Route::post('/reinstall', [SettingsController::class, 'reinstall']);
         Route::put('/docker-image', [SettingsController::class, 'dockerImage']);
+        Route::get('/egg', [EggChangerController::class, 'index']);
+        Route::get('/egg/{egg:id}/preview', [EggChangerController::class, 'preview']);
+        Route::post('/egg', [EggChangerController::class, 'switch']);
     });
 });

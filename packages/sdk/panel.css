@@ -434,3 +434,49 @@ body {
     font-size: 10px;
     letter-spacing: 0.14em;
 }
+
+/*
+ * Mobile polish (360-430px phones): no sideways page scroll, comfortable
+ * tap targets, no iOS focus zoom, and tables/console/editor that scroll
+ * inside their own box instead of stretching the page.
+ */
+html,
+body {
+    overflow-x: clip;
+}
+
+@media (width < 40rem) {
+    :root {
+        --layout-gutter: calc(var(--spacing) * 3);
+    }
+
+    /* 16px form text stops iOS Safari zooming in on focus. */
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    /* Sidebar/drawer links and buttons get a real tap target. */
+    .hostimet-nav-item {
+        min-height: 2.75rem;
+    }
+
+    /* Wide tables scroll horizontally inside their scroller. */
+    table {
+        max-width: none;
+    }
+
+    /* Long unbroken strings (IPs, image names, UUIDs) wrap instead of
+       pushing cards wider than the screen. */
+    p,
+    dd,
+    li {
+        overflow-wrap: anywhere;
+    }
+
+    /* Monaco and the console terminal keep a usable height on phones. */
+    .monaco-editor {
+        min-height: 50dvh;
+    }
+}
