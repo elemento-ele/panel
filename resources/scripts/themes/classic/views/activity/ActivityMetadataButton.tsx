@@ -18,7 +18,7 @@ export default function ActivityMetadataButton({ meta }: { meta: ActivityPropert
             >
                 {({ open, onClose }) => (
                     <Dialog open={open} onClose={onClose} hideCloseIcon title='Metadata'>
-                        <pre className='bg-muted rounded-sm p-2 font-mono text-sm leading-relaxed overflow-x-scroll whitespace-pre-wrap'>
+                        <pre className='bg-muted rounded-lg p-2 font-mono text-sm leading-relaxed overflow-x-scroll whitespace-pre-wrap'>
                             {JSON.stringify(meta, null, 2)}
                         </pre>
                         <Dialog.Footer>

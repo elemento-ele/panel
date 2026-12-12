@@ -18,7 +18,7 @@ export default function StartupCommand({ model, className }: ViewProps<'server.s
             className={className}
         >
             <div className='px-1 py-2'>
-                <p className='rounded-sm bg-terminal px-4 py-2 font-mono'>{model.command}</p>
+                <p className='rounded-lg bg-terminal px-4 py-2 font-mono'>{model.command}</p>
             </div>
         </TitledGreyBox>
     );

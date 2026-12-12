@@ -29,7 +29,7 @@ interface Selection {
 const PermissionRowContainer = ({ className, ...props }: ComponentProps<'label'> & { htmlFor: string }) => (
     <label
         className={cn(
-            'flex items-center border border-transparent rounded-sm md:p-2 transition-colors duration-75 normal-case',
+            'flex items-center border border-transparent rounded-lg md:p-2 transition-colors duration-75 normal-case',
             '[&:not(.disabled)]:cursor-pointer [&:not(.disabled):hover]:border-border [&:not(.disabled):hover]:bg-background',
             'not-first-of-type:mt-4 sm:not-first-of-type:mt-2',
             '[&.disabled]:opacity-50',

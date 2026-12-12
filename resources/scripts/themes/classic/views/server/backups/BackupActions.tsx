@@ -58,7 +58,7 @@ export default function BackupActions({ model, backup }: { model: BackupListMode
                     Your server will be stopped. You will not be able to control the power state, access the file
                     manager, or create additional backups until completed.
                 </p>
-                <p className='mt-4 -mb-2 bg-card p-3 rounded-sm'>
+                <p className='mt-4 -mb-2 bg-card p-3 rounded-lg'>
                     <label htmlFor='restore_truncate' className='text-base flex items-center cursor-pointer'>
                         <Checkbox
                             className='mr-2 h-5 w-5 data-[checked]:border-destructive data-[checked]:bg-destructive data-[checked]:text-destructive-foreground'

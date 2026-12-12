@@ -49,7 +49,7 @@ function CreateBackupDialog({ model, onClose }: { model: BackupListModel; onClos
                             </form.AppField>
                         </div>
                         {model.permissions.delete && (
-                            <div className='mt-6 bg-card border border-border shadow-inner p-4 rounded-sm'>
+                            <div className='mt-6 bg-card border border-border shadow-inner p-4 rounded-lg'>
                                 <form.AppField name='isLocked'>
                                     {(field) => (
                                         <field.SwitchField

@@ -5,7 +5,7 @@ import ScheduleCronRow from './ScheduleCronRow';
 import ScheduleDialog from './ScheduleDialog';
 
 const CronBox = ({ title, value }: { title: string; value: string }) => (
-    <div className='bg-card rounded-sm p-3'>
+    <div className='bg-card rounded-lg p-3'>
         <p className='text-muted-foreground text-sm'>{title}</p>
         <p className='text-xl font-medium text-foreground'>{value}</p>
     </div>
@@ -40,8 +40,8 @@ export default function ScheduleDetails({ model, className, children }: ViewProp
 
     return (
         <div className={className}>
-            <ScheduleCronRow cron={schedule.cron} className='sm:hidden bg-card rounded-sm mb-4 p-3' />
-            <div className='rounded-sm shadow-sm'>
+            <ScheduleCronRow cron={schedule.cron} className='sm:hidden bg-card rounded-lg mb-4 p-3' />
+            <div className='rounded-lg shadow-sm'>
                 <div className='sm:flex items-center bg-muted p-3 sm:p-6 border-b-4 border-border rounded-t-sm'>
                     <div className='flex-1'>
                         <h3 className='flex items-center text-foreground text-2xl'>

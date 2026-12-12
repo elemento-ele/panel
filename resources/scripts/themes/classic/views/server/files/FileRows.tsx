@@ -27,7 +27,7 @@ import { usePending } from '../usePending';
 import { ChmodDialog, RenameDialog } from './FileDialogs';
 
 const fileRowClass =
-    'flex items-center cursor-pointer bg-card rounded-xs mb-px text-sm no-underline hover:text-foreground hover:bg-popover';
+    'flex items-center cursor-pointer bg-card rounded-lg mb-1 border border-border text-sm no-underline hover:text-foreground hover:bg-popover';
 const detailsClass = 'flex flex-1 items-center text-muted-foreground no-underline px-4 py-2 overflow-hidden truncate';
 
 type RowDialog = 'rename' | 'move' | 'chmod' | 'delete';
@@ -252,7 +252,7 @@ export const FileRow = memo(({ entry, selected }: { entry: FileManagerEntry; sel
             </Clickable>
             <DropdownMenu
                 className='w-64'
-                triggerClassName='mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
+                triggerClassName='mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
                 triggerContent={
                     <>
                         <Icon icon={MoreHorizontal} className='h-4 w-4' />
