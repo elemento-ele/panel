@@ -6,8 +6,10 @@ export default function ServerCardAddress({ model, className }: ViewProps<'dashb
     return (
         <div className={cn('flex-1 ml-4 lg:block lg:col-span-2 hidden', className)}>
             <div className='flex justify-center'>
-                <EthernetPort size='1em' className='inline-block shrink-0 text-muted-foreground' />
-                <p className='text-sm text-muted-foreground ml-2'>{model.address}</p>
+                <span className='inline-flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1 font-mono text-xs text-muted-foreground'>
+                    <EthernetPort className='size-3.5 shrink-0 text-primary' aria-hidden />
+                    {model.address}
+                </span>
             </div>
         </div>
     );

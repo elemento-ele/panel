@@ -5,9 +5,9 @@ import { Slot, type ViewProps } from '@/sdk/theme';
 export default function ServerCardIdentity({ model, server, className }: ViewProps<'dashboard.serverCard.identity'>) {
     return (
         <div className={cn('flex items-center col-span-12 sm:col-span-5 lg:col-span-6', className)}>
-            <ListRow.Icon className='mr-4'>
-                <ServerIcon size='1em' className='inline-block' />
-            </ListRow.Icon>
+            <span className='mr-4 flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary'>
+                <ServerIcon className='size-5' aria-hidden />
+            </span>
             <div>
                 <ListRow.Title>{model.name}</ListRow.Title>
                 {!!model.description && <ListRow.Description>{model.description}</ListRow.Description>}

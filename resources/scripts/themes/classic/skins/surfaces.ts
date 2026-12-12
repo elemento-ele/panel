@@ -3,17 +3,17 @@ import type { CompleteSkin, UiTone } from '@/sdk/theme';
 export const card = {
     root: {
         // A dialog is a card too, so a card on one gets an outline to stand apart from it.
-        base: 'bg-card rounded-sm in-data-[ui=dialog]:ring-1 in-data-[ui=dialog]:ring-border',
+        base: 'bg-card rounded-xl border border-border in-data-[ui=dialog]:ring-1 in-data-[ui=dialog]:ring-border',
         variants: {
             titled: { true: 'shadow-md', false: 'p-4 shadow-lg relative' },
             loading: { true: 'relative' },
         },
     },
     header: {
-        base: 'bg-muted rounded-t-sm p-3 border-b border-border',
+        base: 'bg-muted rounded-t-xl p-3 border-b border-border',
         variants: { actions: { true: 'flex items-center justify-between gap-3' } },
     },
-    title: 'font-header text-sm font-semibold uppercase tracking-wide text-foreground',
+    title: 'font-header text-sm font-semibold text-foreground',
     icon: 'mr-2 text-muted-foreground',
     actions: 'flex shrink-0 items-center gap-2',
     body: 'p-3',
@@ -30,10 +30,10 @@ const statusFills = {
 
 export const listRow = {
     root: {
-        base: 'group relative flex rounded-sm no-underline text-foreground items-center bg-card p-4 border border-transparent overflow-hidden',
+        base: 'group relative flex rounded-xl no-underline text-foreground items-center bg-card p-4 border border-border overflow-hidden',
         variants: {
             interactive: {
-                true: 'transition-[background-color,border-color,color,box-shadow] duration-150 hover:bg-popover hover:border-border active:bg-popover/80',
+                true: 'transition-[background-color,border-color,color,box-shadow] duration-150 hover:bg-popover hover:border-primary/50 active:bg-popover/80',
             },
         },
     },

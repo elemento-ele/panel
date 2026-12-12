@@ -49,7 +49,7 @@ function NoServers({ model }: { model: ServerListModel }) {
     const others = model.scope === 'others';
 
     return (
-        <Empty className='border bg-card'>
+        <Empty className='border border-border bg-card'>
             <EmptyHeader>
                 <EmptyMedia variant='icon'>
                     <ServerIcon />
@@ -78,7 +78,8 @@ export default function ServerList({ model, className }: ViewProps<'dashboard.se
         <div className={className}>
             <PageHeading
                 title='Servers'
-                className='mb-4'
+                description='Manage your Hostimet game servers.'
+                className='mb-5'
                 actions={
                     model.canViewOthers && (
                         <Switch
@@ -111,7 +112,7 @@ export default function ServerList({ model, className }: ViewProps<'dashboard.se
                     {({ items }) =>
                         items.length > 0 ? (
                             items.map((item, index) => (
-                                <ServerRow key={item.uuid} item={item} className={index > 0 ? 'mt-2' : undefined} />
+                                <ServerRow key={item.uuid} item={item} className={index > 0 ? 'mt-3' : undefined} />
                             ))
                         ) : (
                             <NoServers model={model} />
