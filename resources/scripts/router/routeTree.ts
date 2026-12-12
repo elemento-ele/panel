@@ -462,6 +462,12 @@ const serverChildren = [
     }),
     createRoute({
         getParentRoute: () => serverRoute,
+        path: 'mods',
+        staticData: { nav: { label: 'Mods', icon: 'blocks', group: 'Minecraft' } },
+        component: componentRoute(() => import('@/components/server/minecraft/ModsPage')),
+    }),
+    createRoute({
+        getParentRoute: () => serverRoute,
         path: 'worlds',
         staticData: { nav: { label: 'Worlds', icon: 'map', group: 'Minecraft' } },
         component: componentRoute(() => import('@/components/server/minecraft/WorldsPage')),

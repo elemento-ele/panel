@@ -17,6 +17,7 @@ use Pterodactyl\Http\Controllers\Api\Client\Servers\DatabaseController;
 use Pterodactyl\Http\Controllers\Api\Client\Servers\FileController;
 use Pterodactyl\Http\Controllers\Api\Client\Servers\FileUploadController;
 use Pterodactyl\Http\Controllers\Api\Client\Servers\LogController;
+use Pterodactyl\Http\Controllers\Api\Client\Servers\MinecraftController;
 use Pterodactyl\Http\Controllers\Api\Client\Servers\NetworkAllocationController;
 use Pterodactyl\Http\Controllers\Api\Client\Servers\PowerController;
 use Pterodactyl\Http\Controllers\Api\Client\Servers\ResourceUtilizationController;
@@ -176,6 +177,26 @@ Route::group([
     Route::group(['prefix' => '/startup'], function (): void {
         Route::get('/', [StartupController::class, 'index']);
         Route::put('/variable', [StartupController::class, 'update']);
+    });
+
+    Route::group(['prefix' => '/minecraft'], function (): void {
+        Route::get('/software', [MinecraftController::class, 'softwareIndex']);
+        Route::get('/software/{software}/versions', [MinecraftController::class, 'softwareVersions']);
+        Route::get('/software/{software}/versions/{version}/builds', [MinecraftController::class, 'softwareBuilds']);
+        Route::middleware([ResourceLimit::FilePull->middleware()])
+            ->post('/software/install', [MinecraftController::class, 'softwareInstall']);
+        Route::get('/catalog/search', [MinecraftController::class, 'catalogSearch']);
+        Route::get('/catalog/projects/{project}/versions', [MinecraftController::class, 'catalogVersions']);
+        Route::middleware([ResourceLimit::FilePull->middleware()])
+            ->post('/catalog/install', [MinecraftController::class, 'catalogInstall']);
+        Route::get('/installed', [MinecraftController::class, 'installed']);
+        Route::delete('/installed', [MinecraftController::class, 'installedDelete']);
+        Route::middleware([ResourceLimit::FilePull->middleware()])
+            ->post('/worlds/install-url', [MinecraftController::class, 'worldInstallUrl']);
+        Route::post('/worlds/install-file', [MinecraftController::class, 'worldInstallFile']);
+        Route::get('/subdomains', [MinecraftController::class, 'subdomainsIndex']);
+        Route::post('/subdomains', [MinecraftController::class, 'subdomainsStore']);
+        Route::delete('/subdomains/{record}', [MinecraftController::class, 'subdomainsDelete']);
     });
 
     Route::group(['prefix' => '/settings'], function (): void {

@@ -122,6 +122,7 @@ export function useNavigation(area: NavArea): NavigationModel {
                 'versions',
                 'modpacks',
                 'plugins',
+                'mods',
                 'worlds',
                 'properties',
                 'schedules',
