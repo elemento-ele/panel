@@ -157,8 +157,11 @@ const authenticatedRoute = createRoute({
         await context.queryClient.ensureQueryData({ ...currentUserQueryOptions(), revalidateIfStale: true });
     },
     // Layouts behind the session are lazy so the login screen does not ship the navigation
-    // bar, admin sidebar, or server console in the entry chunk.
-    component: layoutRoute('layout.app'),
+    // bar, admin sidebar, or server console in the entry chunk. AuthenticatedLayout puts the
+    // server store provider above the app shell, whose sidebar renders server views.
+    component: lazyRouteComponent(
+        async () => (await Promise.all([import('@/router/layouts/AuthenticatedLayout'), preloadView('layout.app')]))[0]
+    ),
 });
 
 const dashboardRoute = createRoute({
