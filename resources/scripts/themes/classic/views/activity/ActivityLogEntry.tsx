@@ -59,13 +59,13 @@ export default function ActivityLogEntry({ entry }: { entry: ActivityEntry }) {
         >
             <div className='flex min-w-0 items-center gap-3'>
                 {actor?.avatar ? (
-                    <span className='flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full ring-2 ring-primary/60'>
+                    <span className='flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-border'>
                         <Avatar name={actor.username || actor.email || 'system'} image={actor.avatar} />
                     </span>
                 ) : (
                     <span
                         aria-hidden
-                        className='flex size-9 shrink-0 items-center justify-center rounded-full hostimet-gradient text-sm font-bold text-foreground hostimet-shadow-button'
+                        className='flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-sm font-bold text-primary'
                     >
                         {username.charAt(0).toUpperCase()}
                     </span>

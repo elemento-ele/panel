@@ -40,7 +40,7 @@ function NotesCell({ model, allocation }: CellProps) {
         <InputSpinner visible={saving}>
             <TextArea
                 aria-label={`Notes for ${allocation.ip}:${allocation.port}`}
-                className='min-h-10 resize-y rounded-xl border-border bg-popover/60 px-3 py-2 placeholder:text-muted-foreground hover:border-primary/40 focus:border-primary/60'
+                className='min-h-10 resize-y rounded-lg border-border bg-popover/60 px-3 py-2 placeholder:text-muted-foreground hover:border-primary/40 focus:border-primary/60'
                 placeholder='Notes'
                 defaultValue={allocation.notes || undefined}
                 onChange={(event) => save(event.currentTarget.value)}
@@ -77,7 +77,7 @@ function ActionsCell({ model, allocation }: CellProps) {
                 <Badge
                     tone='info'
                     data-primary='true'
-                    className='inline-flex rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-lg'
+                    className='inline-flex rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm'
                 >
                     Primary
                 </Badge>
@@ -162,7 +162,7 @@ export default function Allocations({ model, className }: ViewProps<'server.allo
             <SpinnerOverlay visible={creating} />
             <section className={`${glassCard} overflow-hidden`}>
                 <div className='flex flex-wrap items-center gap-3 border-b border-border px-5 py-4'>
-                    <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary [&_svg]:size-5'>
+                    <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary [&_svg]:size-5'>
                         <Icon icon={Waypoints} aria-hidden />
                     </span>
                     <div className='min-w-0 flex-1'>

@@ -181,7 +181,7 @@ export default function BackupList({ model, className }: ViewProps<'server.backu
                         {usage && <p className='mt-1 text-sm text-muted-foreground'>{usage}</p>}
                         {showProgress && (
                             <div
-                                className='mt-3 h-1.5 max-w-xl overflow-hidden rounded-full bg-muted'
+                                className='mt-3 h-1.5 max-w-xl overflow-hidden rounded-sm bg-muted'
                                 role='progressbar'
                                 aria-label='Backups stored'
                                 aria-valuemin={0}
@@ -189,7 +189,7 @@ export default function BackupList({ model, className }: ViewProps<'server.backu
                                 aria-valuenow={Math.min(model.count, model.limit)}
                             >
                                 <div
-                                    className='h-full rounded-full bg-primary'
+                                    className='h-full rounded-sm bg-primary'
                                     style={{ width: `${Math.min(100, (model.count / model.limit) * 100)}%` }}
                                 />
                             </div>

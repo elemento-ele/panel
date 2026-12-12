@@ -1,5 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { Info, Layers } from 'lucide-react';
+import {
+    Blocks,
+    Box,
+    Combine,
+    Cpu,
+    Droplets,
+    FileText,
+    Fish,
+    Gauge,
+    Info,
+    Layers,
+    Network,
+    Puzzle,
+    Server,
+    WavesHorizontal,
+    type LucideIcon,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import {
     useInstallSoftware,
@@ -15,8 +31,23 @@ import { InfoStrip, darkButton, glassCard, orangeButton } from '@/components/ele
 import { cn } from '@/lib/cn';
 import { ConfirmDialog, MinecraftPage } from './MinecraftShell';
 
+/** One proper SVG glyph per server software, instead of a letter chip. */
+const softwareIcons = {
+    purpur: Blocks,
+    pufferfish: Fish,
+    paper: FileText,
+    spigot: Droplets,
+    vanilla: Box,
+    folia: Cpu,
+    velocity: Gauge,
+    waterfall: WavesHorizontal,
+    bungeecord: Network,
+    mohist: Puzzle,
+    arclight: Combine,
+} satisfies Record<string, LucideIcon>;
+
 const selectClass =
-    'w-full rounded-xl border border-border bg-input px-3 py-2.5 text-sm text-foreground outline-none backdrop-blur-md focus:border-primary/60';
+    'w-full rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/60';
 
 function VersionPicker({
     item,
@@ -126,17 +157,19 @@ function SoftwareCard({
     installing: boolean;
     onInstall: () => void;
 }) {
+    const Glyph = softwareIcons[item.id as keyof typeof softwareIcons] ?? (item.proxy ? Network : Server);
+
     return (
-        <div className={cn(glassCard, 'p-5')}>
+        <div className={cn(glassCard, 'p-4')}>
             <div className='flex items-center gap-4'>
-                <span className='flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 font-header text-sm font-bold text-primary'>
-                    {item.name.slice(0, 1)}
+                <span className='flex size-11 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary [&_svg]:size-5'>
+                    <Glyph aria-hidden />
                 </span>
                 <span className='min-w-0 flex-1'>
                     <span className='block truncate font-semibold text-foreground'>
                         {item.name}
                         {item.proxy && (
-                            <span className='ml-2 rounded-full border border-primary/40 bg-primary/15 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-primary'>
+                            <span className='ml-2 rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-primary'>
                                 Proxy
                             </span>
                         )}

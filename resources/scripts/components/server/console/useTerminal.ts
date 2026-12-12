@@ -40,7 +40,8 @@ const buildTerminalStyle = (): Pick<ITerminalOptions, 'fontFamily' | 'fontSize' 
 
     probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none';
     probe.style.fontFamily = 'var(--font-mono)';
-    probe.style.fontSize = 'var(--text-xs)';
+    // 13px mono: --text-xs (12px) is hard to read in a log people stare at.
+    probe.style.fontSize = '13px';
     document.body.appendChild(probe);
     const theme: ITheme = {};
 
@@ -50,25 +51,31 @@ const buildTerminalStyle = (): Pick<ITerminalOptions, 'fontFamily' | 'fontSize' 
         theme[slot] = toRgbColor(getComputedStyle(probe).color);
     }
 
-    const computedStyle = getComputedStyle(probe);
-    const fontSize = Number.parseFloat(computedStyle.fontSize);
-    const fontFamily = computedStyle.fontFamily;
+    const fontFamily = getComputedStyle(probe).fontFamily;
 
     probe.remove();
 
-    if (!Number.isFinite(fontSize) || fontFamily.length === 0) {
+    if (fontFamily.length === 0) {
         throw new Error('Terminal font tokens could not be resolved.');
     }
 
-    return { fontFamily, fontSize, theme };
+    // The cursor token matches the background (a hidden cursor); a proper
+    // console shows where output ends, so draw it in the foreground colour.
+    theme.cursor = theme.foreground;
+    theme.cursorAccent = theme.background;
+
+    return { fontFamily, fontSize: 13, theme };
 };
 
 const terminalProps: ITerminalOptions = {
     disableStdin: true,
-    cursorStyle: 'underline',
-    cursorBlink: false,
+    cursorStyle: 'block',
+    cursorBlink: true,
     allowTransparency: true,
     rows: 30,
+    // Explicit, rather than relying on Ghostty's current 10k default: a busy
+    // server's startup log alone runs to thousands of lines.
+    scrollback: 10_000,
     // Ghostty eases wheel scrolls toward a target it doesn't move when output arrives, so on a busy
     // console each new line dragged the view forward and swallowed most of the scroll.
     smoothScrollDuration: 0,
@@ -280,7 +287,6 @@ const adjustRendering = (term: Terminal) => {
         return;
     }
 
-    renderer.cursorVisible = false;
     renderer.measureFont = () => measureTerminalFont(renderer.fontSize, renderer.fontFamily);
     renderer.remeasureFont?.();
 

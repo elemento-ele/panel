@@ -18,7 +18,7 @@ function StatusBadge({ schedule }: { schedule: ScheduleSummary }) {
         return (
             <Badge
                 variant='soft'
-                className='ml-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold'
+                className='ml-3 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold'
             >
                 <Spinner />
                 Processing
@@ -30,7 +30,7 @@ function StatusBadge({ schedule }: { schedule: ScheduleSummary }) {
         <Badge
             tone={schedule.active ? 'success' : 'neutral'}
             variant='soft'
-            className='ml-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold'
+            className='ml-3 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold'
         >
             <span
                 aria-hidden
@@ -53,7 +53,7 @@ export default function ScheduleDetails({ model, className, children }: ViewProp
             <ScheduleCronRow cron={schedule.cron} className={`${glassPanel} mb-4 p-4 sm:hidden`} />
             <section className={`${glassCard} overflow-hidden`}>
                 <div className='flex flex-wrap items-center gap-4 border-b border-border px-5 py-5'>
-                    <span className='flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary [&_svg]:size-5'>
+                    <span className='flex size-11 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary [&_svg]:size-5'>
                         <Icon icon={Clock} aria-hidden />
                     </span>
                     <div className='min-w-0 flex-1'>

@@ -89,7 +89,10 @@ export interface FileManagerEntry {
     /** Octal mode such as "0644". */
     readonly modeBits: string;
     readonly modifiedAt: string;
-    /** open() leads somewhere: a directory, or a text file this user may read. */
+    /**
+     * open() leads somewhere: a directory, or a file this user may read. Text files
+     * open in the editor; binary or oversized files open on file info + download.
+     */
     readonly openable: boolean;
     /** An archive extract() can unpack, symbolic links to one included. */
     readonly extractable: boolean;

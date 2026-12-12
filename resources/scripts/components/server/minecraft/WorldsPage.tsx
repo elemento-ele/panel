@@ -15,7 +15,7 @@ import { cn } from '@/lib/cn';
 import { ConfirmDialog, MinecraftPage } from './MinecraftShell';
 
 const inputClass =
-    'min-w-0 flex-1 rounded-xl border border-border bg-input px-3 py-2.5 text-sm text-foreground outline-none backdrop-blur-md placeholder:text-muted-foreground focus:border-primary/60';
+    'min-w-0 flex-1 rounded-lg border border-border bg-input px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary/60';
 
 function InstalledWorlds({ loading, worlds }: { loading: boolean; worlds: InstalledItem[] }) {
     return (

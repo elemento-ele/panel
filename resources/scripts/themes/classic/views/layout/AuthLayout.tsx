@@ -23,23 +23,12 @@ export default function AuthLayout({ model, className, children }: ViewProps<'la
     return (
         <AuthBrandContext value={model.brand}>
             <div className={cn('hostimet-auth relative min-h-screen overflow-hidden text-foreground', className)}>
-                {/* Faint blocky shapes and embers over the backdrop, echoing the site artwork. */}
-                <div aria-hidden className='pointer-events-none absolute inset-0'>
-                    <div className='absolute -left-16 top-40 h-56 w-56 rotate-12 bg-success/10' />
-                    <div className='absolute right-[8%] top-24 h-40 w-40 -rotate-6 bg-secondary/30' />
-                    <div className='absolute bottom-24 left-[38%] h-32 w-32 rotate-45 bg-primary/10' />
-                    <div className='absolute left-[12%] top-[64%] h-1.5 w-1.5 rounded-full bg-primary/70' />
-                    <div className='absolute left-[56%] top-[22%] h-1 w-1 rounded-full bg-primary/60' />
-                    <div className='absolute left-[84%] top-[58%] h-1.5 w-1.5 rounded-full bg-primary/50' />
-                    <div className='absolute left-[30%] top-[86%] h-1 w-1 rounded-full bg-warning/60' />
-                </div>
-
                 <header className='relative z-10 mx-auto flex h-[72px] w-full max-w-[1400px] items-center gap-8 px-6 lg:px-10'>
                     <a href='/' className='flex shrink-0 items-center gap-3 no-underline'>
                         {brand.logoUrl ? (
                             <img src={brand.logoUrl} alt={name} className='h-10 w-10 rounded-lg object-contain' />
                         ) : (
-                            <span className='flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-xl font-black italic text-foreground'>
+                            <span className='flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-xl font-black italic text-primary-foreground'>
                                 H
                             </span>
                         )}
@@ -77,16 +66,16 @@ export default function AuthLayout({ model, className, children }: ViewProps<'la
                     </nav>
 
                     <div className='ml-auto flex items-center gap-3 text-sm'>
-                        <span className='hidden cursor-pointer rounded-full bg-foreground/5 px-4 py-2 font-medium text-foreground transition-colors hover:bg-foreground/10 md:block'>
+                        <span className='hidden cursor-pointer rounded-lg bg-foreground/5 px-4 py-2 font-medium text-foreground transition-colors hover:bg-foreground/10 md:block'>
                             Support
                         </span>
-                        <span className='hidden h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border text-secondary-foreground transition-colors hover:text-foreground md:flex'>
+                        <span className='hidden h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-border text-secondary-foreground transition-colors hover:text-foreground md:flex'>
                             <ShoppingCart className='h-4 w-4' />
                         </span>
                         <span className='hidden cursor-pointer font-medium text-secondary-foreground transition-colors hover:text-foreground sm:block'>
                             Sign In
                         </span>
-                        <span className='cursor-pointer rounded-full bg-primary px-5 py-2.5 font-semibold text-foreground transition-colors hover:bg-primary/80'>
+                        <span className='cursor-pointer rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground transition-colors hover:bg-primary/85'>
                             Get Started
                         </span>
                     </div>
@@ -94,10 +83,10 @@ export default function AuthLayout({ model, className, children }: ViewProps<'la
 
                 <div className='relative z-10 mx-auto grid w-full max-w-[1400px] items-center gap-12 px-6 pb-20 pt-8 lg:grid-cols-[1.15fr_0.85fr] lg:px-10 lg:pt-14'>
                     <section className='hidden md:block'>
-                        <p className='text-xs font-semibold uppercase tracking-[0.35em] text-primary'>
+                        <p className='text-xs font-semibold uppercase tracking-[0.18em] text-primary'>
                             Minecraft Hosting
                         </p>
-                        <h1 className='mt-5 text-6xl font-bold leading-[1.05] text-foreground xl:text-7xl'>
+                        <h1 className='mt-5 text-5xl font-bold leading-[1.08] text-foreground xl:text-6xl'>
                             Host your own
                             <br />
                             <span className='text-primary'>Minecraft</span> Servers

@@ -42,7 +42,7 @@ function TaskIdentity({ task }: { task: ScheduleTask }) {
 
     return (
         <div className='flex min-w-48 items-start gap-3'>
-            <span className='hidden size-10 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary md:flex [&_svg]:size-5'>
+            <span className='hidden size-10 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary md:flex [&_svg]:size-5'>
                 <Icon icon={icon} aria-hidden />
             </span>
             <div className='min-w-0'>
@@ -126,7 +126,7 @@ function columns(model: ScheduleTasksModel): TableColumn<ScheduleTask>[] {
                     <Badge
                         tone='warning'
                         variant='soft'
-                        className='inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 font-semibold'
+                        className='inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 font-semibold'
                     >
                         <Icon icon={ArrowDownCircle} className='h-3.5 w-3.5' />
                         Continues

@@ -3,7 +3,7 @@ import type { CompleteSkin, UiTone } from '@/sdk/theme';
 const fading = { fetching: { true: 'opacity-55' } };
 
 export const table = {
-    root: '@container relative overflow-hidden rounded-xl border border-border bg-card',
+    root: '@container relative overflow-hidden rounded-lg border border-border bg-card',
     empty: { base: 'flex transition-opacity', variants: fading },
     scroller: 'overflow-x-auto scrollbar-thin scrollbar-thumb-(--scrollbar-thumb)',
     table: 'w-full border-collapse text-left text-sm',
@@ -67,7 +67,7 @@ export const stat = {
     root: {
         variants: {
             variant: {
-                tile: 'relative flex items-center rounded-xl border border-border bg-card px-3 py-2 shadow-lg md:p-3 lg:p-4',
+                tile: 'relative flex items-center rounded-lg border border-border bg-card px-3 py-2 md:p-3 lg:p-4',
                 // The icon and value share a centred line and the limit takes the next.
                 inline: 'flex flex-wrap justify-center',
             },
@@ -77,7 +77,7 @@ export const stat = {
         variant === 'tile' ? `absolute top-0 left-0 h-full w-1 rounded-l-sm sm:hidden ${tileFill[tone]}` : 'hidden',
     icon: ({ variant, tone }) =>
         variant === 'tile'
-            ? `hidden h-12 w-12 shrink-0 items-center justify-center rounded-lg shadow-md transition-colors duration-500 sm:mr-4 sm:flex ${tileFill[tone]}`
+            ? `hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors duration-150 sm:mr-4 sm:flex ${tileFill[tone]}`
             : 'flex',
     glyph: ({ variant, tone }) =>
         variant === 'tile' ? `m-auto size-6 ${tileInk[tone]}` : `size-[1em] shrink-0 ${inlineInk[tone]}`,
@@ -113,7 +113,7 @@ export const stat = {
 } satisfies CompleteSkin<'Stat'>;
 
 export const chartCard = {
-    root: 'group relative rounded-xl bg-card pt-2 shadow-lg border border-border',
+    root: 'group relative rounded-lg bg-card pt-2 border border-border',
     header: 'flex items-center justify-between px-4 py-2',
     title: 'font-header font-medium transition-colors duration-100 group-hover:text-foreground',
     legend: 'text-sm flex items-center',

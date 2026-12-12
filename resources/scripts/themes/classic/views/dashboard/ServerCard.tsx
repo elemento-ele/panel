@@ -12,16 +12,15 @@ import { orangeButton } from '../shared/Hostimet';
 export default function ServerCard({ model, server, className }: ViewProps<'dashboard.serverCard'>) {
     return (
         <div className={cn('flex h-full flex-col', className)}>
-            <div className='hostimet-banner relative min-h-36 overflow-hidden'>
-                <div className='absolute inset-x-0 bottom-0 h-20 hostimet-banner-fade' />
+            <div className='hostimet-banner relative overflow-hidden'>
                 <View name='dashboard.serverCard.identity' model={model} server={server} />
             </div>
-            <div className='grid grid-cols-1 gap-x-6 gap-y-2.5 px-5 pt-4 min-[420px]:grid-cols-2'>
+            <div className='grid grid-cols-1 gap-x-6 gap-y-2 px-5 pt-4 text-sm min-[420px]:grid-cols-2'>
                 <View name='dashboard.serverCard.address' model={model} server={server} />
                 <View name='dashboard.serverCard.metrics' model={model} server={server} />
             </div>
-            <div className='mt-auto px-5 pt-5 pb-5'>
-                <span className={cn(orangeButton, 'w-full py-3 group-hover:brightness-110')}>
+            <div className='mt-auto px-5 pt-4 pb-5'>
+                <span className={cn(orangeButton, 'w-full py-2.5')}>
                     Manage server
                     <ArrowRight className='size-4' aria-hidden />
                 </span>

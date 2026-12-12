@@ -48,10 +48,31 @@ export interface ServerConsoleCommand {
     readonly setValue: (value: string) => void;
     /** Puts the previous command of the history into the value. */
     readonly previous: () => void;
-    /** Puts the next, more recent command of the history into the value, or clears it. */
+    /** Puts the next, more recent command of the history into the value, or restores the draft. */
     readonly next: () => void;
-    /** Sends the value and adds it to the history; an empty value does nothing. */
+    /**
+     * Completes a partly typed command name (Tab). Returns false when nothing
+     * completes, so the key can keep its usual focus-moving job.
+     */
+    readonly complete: () => boolean;
+    /** Sends the value and adds it to the history; a blank value does nothing. */
     readonly submit: () => void;
+}
+
+/** Finding text in the console output, scrollback included. */
+export interface ServerTerminalSearch {
+    /** How many matches the current query has; 0 before any search. */
+    readonly count: number;
+    /** Which match is highlighted, 0-based; -1 when there is none. */
+    readonly index: number;
+    /** Searches and highlights the newest match. An empty query clears the search. */
+    readonly find: (query: string) => void;
+    /** Highlights the next newer match, wrapping to the oldest. */
+    readonly next: () => void;
+    /** Highlights the next older match, wrapping to the newest. */
+    readonly previous: () => void;
+    /** Ends the search and removes the highlight. */
+    readonly close: () => void;
 }
 export interface ServerTerminalModel {
     /** The terminal canvas, drawn with the `--terminal-*` tokens; give it a sized box. */
@@ -61,9 +82,19 @@ export interface ServerTerminalModel {
     /** The terminal could not be loaded; `retry` loads it again. */
     readonly failed: boolean;
     readonly retry: () => void;
-    /** The reader scrolled up from the newest output. */
+    /** The websocket to Wings is up. */
+    readonly connected: boolean;
+    /** What the server is doing, as Wings last reported it. */
+    readonly state: ServerRunState | null;
+    /** The reader scrolled up from the newest output, so following is paused. */
     readonly scrolledUp: boolean;
+    /** Jumps to the newest output and resumes following it. */
     readonly scrollToBottom: () => void;
+    /** Clears the screen and scrollback. New output keeps arriving. */
+    readonly clear: () => void;
+    /** Copies the selection, or the whole buffer when nothing is selected. */
+    readonly copy: () => Promise<boolean>;
+    readonly search: ServerTerminalSearch;
     readonly command: ServerConsoleCommand;
 }
 
@@ -255,6 +286,7 @@ const command = (options: Partial<ServerConsoleCommand> = {}): ServerConsoleComm
     setValue: noop,
     previous: noop,
     next: noop,
+    complete: () => false,
     submit: noop,
     ...options,
 });
@@ -264,8 +296,13 @@ const terminalFixture = (options: Partial<ServerTerminalModel> = {}): ServerTerm
     loading: false,
     failed: false,
     retry: noop,
+    connected: true,
+    state: 'running',
     scrolledUp: false,
     scrollToBottom: noop,
+    clear: noop,
+    copy: async () => true,
+    search: { count: 0, index: -1, find: noop, next: noop, previous: noop, close: noop },
     command: command(),
     ...options,
 });
@@ -355,7 +392,13 @@ implementViews({
         fixtures: {
             running: () => terminalFixture(),
             connecting: () =>
-                terminalFixture({ Terminal: OfflineTerminal, loading: true, command: command({ disabled: true }) }),
+                terminalFixture({
+                    Terminal: OfflineTerminal,
+                    loading: true,
+                    connected: false,
+                    state: null,
+                    command: command({ disabled: true }),
+                }),
             failed: () => terminalFixture({ Terminal: OfflineTerminal, failed: true }),
             scrolledUp: () => terminalFixture({ scrolledUp: true }),
             readOnly: () => terminalFixture({ command: command({ allowed: false }) }),

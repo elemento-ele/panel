@@ -13,7 +13,7 @@ function MassActions({ model, className }: { model: FileManagerModel; className?
             <Portal>
                 <div className='pointer-events-none fixed bottom-0 mb-6 flex justify-center w-full z-50'>
                     {selection.length > 0 && (
-                        <div className='pointer-events-auto flex items-center gap-3 rounded-2xl border border-primary/35 bg-popover/85 p-3 shadow-2xl backdrop-blur-md'>
+                        <div className='pointer-events-auto flex items-center gap-3 rounded-lg border border-primary/35 bg-popover/85 p-3 shadow-md'>
                             <Slot name='server.files.selectionActions' data={model.slot} />
                             <Dialog.Trigger
                                 trigger={({ onClick }) => (

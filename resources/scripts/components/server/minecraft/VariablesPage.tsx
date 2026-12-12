@@ -53,7 +53,7 @@ export default function VariablesPage() {
                                 className='grid grid-cols-[1fr_1.4fr_auto] items-center gap-4 border-t border-border px-5 py-3'
                             >
                                 <span className='flex min-w-0 items-center gap-2.5'>
-                                    <span className='flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/15 text-primary'>
+                                    <span className='flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary'>
                                         <CodeXml className='size-4' aria-hidden />
                                     </span>
                                     <span
@@ -70,7 +70,7 @@ export default function VariablesPage() {
                                         setDrafts((current) => ({ ...current, [key]: event.target.value }))
                                     }
                                     aria-label={`${key} value`}
-                                    className='min-w-0 rounded-xl border border-input-border bg-input px-3 py-2.5 font-mono text-sm text-foreground outline-none backdrop-blur-md transition-colors focus:border-primary/70 disabled:opacity-50'
+                                    className='min-w-0 rounded-lg border border-input-border bg-input px-3 py-2.5 font-mono text-sm text-foreground outline-none transition-colors focus:border-primary/70 disabled:opacity-50'
                                 />
                                 <button
                                     type='button'

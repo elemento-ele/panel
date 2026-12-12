@@ -108,7 +108,7 @@ describe('server.schedules', () => {
             'href',
             '/server/a1b2c3d4/schedules/1'
         );
-        expect(screen.getByText('Active')).toHaveClass('rounded-full');
+        expect(screen.getByText('Active')).toHaveClass('rounded-md');
         expect(screen.getByText('Processing')).toHaveAttribute('data-tone', 'neutral');
         expect(screen.getByRole('link', { name: 'Edit Hourly backup' })).toHaveAttribute(
             'href',

@@ -5,7 +5,7 @@ const control = {
         'resize-none appearance-none outline-hidden w-full min-w-0',
         'p-3 border rounded-lg text-sm transition-[background-color,border-color,color,box-shadow] duration-150',
         'bg-input border-input-border hover:border-input-border text-foreground shadow-none focus:ring-0',
-        'focus:shadow-md focus:border-primary focus:ring-2 focus:ring-ring/50',
+        'focus:border-primary focus:ring-2 focus:ring-ring/40',
         'disabled:opacity-75 read-only:cursor-text read-only:bg-muted/40',
         'required:shadow-none invalid:shadow-none',
     ].join(' '),
@@ -38,7 +38,7 @@ export const select = {
         base: [
             'relative flex items-center w-full rounded-lg border text-sm transition-colors duration-150',
             'bg-input border-input-border text-foreground hover:border-input-border data-popup-open:border-input-border',
-            'focus-within:shadow-md focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/50',
+            'focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/40',
             'data-disabled:opacity-75 data-disabled:cursor-default',
         ].join(' '),
         variants: {
@@ -62,7 +62,7 @@ export const select = {
         'absolute right-0 top-0 flex h-full w-10 items-center justify-center border-0 bg-transparent p-0 text-muted-foreground [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0',
     positioner: 'z-99999 min-w-(--anchor-width) outline-none',
     popup: [
-        'bg-card border border-border rounded-sm shadow-lg py-1 text-sm text-foreground',
+        'bg-card border border-border rounded-lg shadow-md py-1 text-sm text-foreground',
         'w-(--anchor-width) max-w-(--available-width) max-h-[min(18rem,var(--available-height))]',
     ].join(' '),
     list: 'max-h-72 overflow-y-auto overscroll-contain outline-none',
