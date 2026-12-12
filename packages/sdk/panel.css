@@ -137,6 +137,7 @@
     --warning-foreground: var(--state-foreground);
     --caution: oklch(0.6 0.17 52);
     --caution-foreground: var(--primary-foreground);
+    --hostimet-auth-bg: #05080f;
 }
 
 /* Recessed surface on a card (progress tracks, code chips); --muted is identical to --card in the dark theme. */
