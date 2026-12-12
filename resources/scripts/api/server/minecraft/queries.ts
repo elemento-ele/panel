@@ -1,0 +1,318 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { httpErrorToHuman } from '@/api/http';
+import {
+    clientCreateMinecraftSubdomainMutation,
+    clientDeleteInstalledMinecraftJarMutation,
+    clientDeleteMinecraftSubdomainMutation,
+    clientInstallMinecraftServerSoftwareMutation,
+    clientInstallMinecraftWorldFromFileMutation,
+    clientInstallMinecraftWorldFromUrlMutation,
+    clientInstallModrinthProjectMutation,
+    clientListInstalledMinecraftFilesOptions,
+    clientListMinecraftServerSoftwareOptions,
+    clientListMinecraftSoftwareBuildsOptions,
+    clientListMinecraftSoftwareVersionsOptions,
+    clientListMinecraftSubdomainsOptions,
+    clientListModrinthProjectVersionsOptions,
+    clientSearchModrinthCatalogOptions,
+} from '@/api/generated/@tanstack/react-query.gen';
+import type {
+    ClientCreateMinecraftSubdomainRequest,
+    ClientDeleteInstalledMinecraftJarRequest,
+    ClientInstallMinecraftServerSoftwareRequest,
+    ClientInstallMinecraftWorldFromFileRequest,
+    ClientInstallMinecraftWorldFromUrlRequest,
+    ClientInstallModrinthProjectRequest,
+} from '@/api/generated';
+
+export interface Software {
+    id: string;
+    name: string;
+    description: string;
+    proxy: boolean;
+    available: boolean;
+    reason: string | null;
+}
+
+export interface CatalogHit {
+    project_id: string;
+    slug: string;
+    title: string;
+    description: string;
+    author: string;
+    icon_url: string | null;
+    downloads: number;
+    follows: number;
+    date_modified: string | null;
+    environment: string[];
+}
+
+export interface CatalogVersion {
+    id: string;
+    version_number: string;
+    version_type: string;
+    game_versions: string[];
+    loaders: string[];
+    server_safe: boolean;
+}
+
+export interface InstalledItem {
+    name: string;
+    size: number | null;
+    modified_at: string | null;
+}
+
+export type CatalogType = 'plugin' | 'mod' | 'modpack';
+
+export const useSoftware = (uuid: string) =>
+    useQuery({
+        ...clientListMinecraftServerSoftwareOptions({ path: { server_uuid: uuid } }),
+        enabled: uuid.length > 0,
+        select: (data) => ({
+            data: (data.data ?? []).map((item): Software => ({
+                id: item.id ?? '',
+                name: item.name ?? '',
+                description: item.description ?? '',
+                proxy: item.proxy ?? false,
+                available: item.available ?? false,
+                reason: item.reason ?? null,
+            })),
+            meta: {
+                current_jar: data.meta?.current_jar ?? 'server.jar',
+                game_version: data.meta?.game_version ?? null,
+                current_software: data.meta?.current_software ?? null,
+                current_version: data.meta?.current_version ?? null,
+            },
+        }),
+    });
+
+export const useSoftwareVersions = (uuid: string, software: string | null) =>
+    useQuery({
+        ...clientListMinecraftSoftwareVersionsOptions({ path: { server_uuid: uuid, software: software ?? '' } }),
+        enabled: uuid.length > 0 && software !== null,
+        select: (data) =>
+            (data.data ?? []).map((item) => ({ version: item.version ?? '', stable: item.stable ?? true })),
+    });
+
+export const useSoftwareBuilds = (uuid: string, software: string | null, version: string | null) =>
+    useQuery({
+        ...clientListMinecraftSoftwareBuildsOptions({
+            path: { server_uuid: uuid, software: software ?? '', version: version ?? '' },
+        }),
+        enabled: uuid.length > 0 && software !== null && version !== null,
+        select: (data) =>
+            (data.data ?? []).map((item) => ({
+                build: item.build ?? '',
+                channel: item.channel ?? null,
+                date: item.date ?? null,
+            })),
+    });
+
+export const useCatalogSearch = (
+    uuid: string,
+    type: CatalogType,
+    query: string,
+    loader: string,
+    gameVersion: string,
+    enabled: boolean
+) =>
+    useQuery({
+        ...clientSearchModrinthCatalogOptions({
+            path: { server_uuid: uuid },
+            query: { type, query, loader: loader || undefined, game_version: gameVersion || undefined },
+        }),
+        enabled: enabled && uuid.length > 0,
+        select: (data) => ({
+            data: (data.data ?? []).map((hit): CatalogHit => ({
+                project_id: hit.project_id ?? '',
+                slug: hit.slug ?? '',
+                title: hit.title ?? '',
+                description: hit.description ?? '',
+                author: hit.author ?? '',
+                icon_url: hit.icon_url ?? null,
+                downloads: hit.downloads ?? 0,
+                follows: hit.follows ?? 0,
+                date_modified: hit.date_modified ?? null,
+                environment: hit.environment ?? [],
+            })),
+            meta: { total_hits: data.meta?.total_hits ?? 0 },
+        }),
+    });
+
+export const useCatalogVersions = (
+    uuid: string,
+    type: CatalogType,
+    project: string | null,
+    loader: string,
+    gameVersion: string
+) =>
+    useQuery({
+        ...clientListModrinthProjectVersionsOptions({
+            path: { server_uuid: uuid, project: project ?? '' },
+            query: { type, loader: loader || undefined, game_version: gameVersion || undefined },
+        }),
+        enabled: uuid.length > 0 && project !== null,
+        select: (data) =>
+            (data.data ?? []).map((version): CatalogVersion => ({
+                id: version.id ?? '',
+                version_number: version.version_number ?? '',
+                version_type: version.version_type ?? 'release',
+                game_versions: version.game_versions ?? [],
+                loaders: version.loaders ?? [],
+                server_safe: version.server_safe ?? true,
+            })),
+    });
+
+export const useInstalled = (uuid: string, type: 'plugin' | 'mod' | 'world', enabled: boolean) =>
+    useQuery({
+        ...clientListInstalledMinecraftFilesOptions({ path: { server_uuid: uuid }, query: { type } }),
+        enabled: enabled && uuid.length > 0,
+        select: (data) =>
+            (data.data ?? []).map((item): InstalledItem => ({
+                name: item.name ?? '',
+                size: item.size ?? null,
+                modified_at: item.modified_at ?? null,
+            })),
+    });
+
+export const useSubdomains = (uuid: string) =>
+    useQuery({
+        ...clientListMinecraftSubdomainsOptions({ path: { server_uuid: uuid } }),
+        enabled: uuid.length > 0,
+        select: (data) => ({
+            data: (data.data ?? []).map((record) => ({
+                id: record.id ?? '',
+                type: record.type ?? '',
+                name: record.name ?? '',
+                content: record.content ?? '',
+            })),
+            meta: {
+                configured: data.meta?.configured ?? false,
+                zone_name: data.meta?.zone_name ?? null,
+            },
+        }),
+    });
+
+/** Shared install callbacks: refresh Minecraft lists, toast real API errors. */
+function useInstallCallbacks() {
+    const queryClient = useQueryClient();
+
+    return {
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientListInstalledMinecraftFiles' }] });
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientListMinecraftSubdomains' }] });
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientListMinecraftServerSoftware' }] });
+        },
+        onError: (error: Error) => toast.error(httpErrorToHuman(error)),
+    };
+}
+
+interface Callbacks<TData> {
+    onSuccess?: (data: TData) => void;
+}
+
+/** Installs pull real files through Wings, so they get a long timeout. */
+const INSTALL_TIMEOUT = 900000;
+
+export function useInstallSoftware(uuid: string) {
+    const mutation = useMutation({ ...clientInstallMinecraftServerSoftwareMutation(), ...useInstallCallbacks() });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (body: ClientInstallMinecraftServerSoftwareRequest, callbacks?: Callbacks<{ jar: string }>) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body, timeout: INSTALL_TIMEOUT },
+                { onSuccess: (data) => callbacks?.onSuccess?.({ jar: data.data?.jar ?? 'server.jar' }) }
+            );
+        },
+    };
+}
+
+export function useInstallCatalog(uuid: string) {
+    const mutation = useMutation({ ...clientInstallModrinthProjectMutation(), ...useInstallCallbacks() });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (
+            body: ClientInstallModrinthProjectRequest,
+            callbacks?: Callbacks<{ installed: string[]; installed_files: number; warnings: string[] }>
+        ) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body, timeout: INSTALL_TIMEOUT },
+                {
+                    onSuccess: (data) =>
+                        callbacks?.onSuccess?.({
+                            installed: data.data?.installed ?? [],
+                            installed_files: data.data?.installed_files ?? 0,
+                            warnings: data.data?.warnings ?? [],
+                        }),
+                }
+            );
+        },
+    };
+}
+
+export function useInstallWorldUrl(uuid: string) {
+    const mutation = useMutation({ ...clientInstallMinecraftWorldFromUrlMutation(), ...useInstallCallbacks() });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (body: ClientInstallMinecraftWorldFromUrlRequest, callbacks?: Callbacks<{ world: string }>) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body, timeout: INSTALL_TIMEOUT },
+                { onSuccess: (data) => callbacks?.onSuccess?.({ world: data.data?.world ?? 'world' }) }
+            );
+        },
+    };
+}
+
+export function useInstallWorldFile(uuid: string) {
+    const mutation = useMutation({ ...clientInstallMinecraftWorldFromFileMutation(), ...useInstallCallbacks() });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (body: ClientInstallMinecraftWorldFromFileRequest, callbacks?: Callbacks<{ world: string }>) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body, timeout: INSTALL_TIMEOUT },
+                { onSuccess: (data) => callbacks?.onSuccess?.({ world: data.data?.world ?? 'world' }) }
+            );
+        },
+    };
+}
+
+export function useCreateSubdomain(uuid: string) {
+    const mutation = useMutation({ ...clientCreateMinecraftSubdomainMutation(), ...useInstallCallbacks() });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (body: ClientCreateMinecraftSubdomainRequest, callbacks?: Callbacks<{ name: string }>) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body },
+                { onSuccess: (data) => callbacks?.onSuccess?.({ name: data.data?.name ?? '' }) }
+            );
+        },
+    };
+}
+
+export function useDeleteInstalled(uuid: string) {
+    const mutation = useMutation({ ...clientDeleteInstalledMinecraftJarMutation(), ...useInstallCallbacks() });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (body: ClientDeleteInstalledMinecraftJarRequest, callbacks?: Callbacks<null>) => {
+            mutation.mutate({ path: { server_uuid: uuid }, body }, { onSuccess: () => callbacks?.onSuccess?.(null) });
+        },
+    };
+}
+
+export function useDeleteSubdomain(uuid: string) {
+    const mutation = useMutation({ ...clientDeleteMinecraftSubdomainMutation(), ...useInstallCallbacks() });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (record: string, callbacks?: Callbacks<null>) => {
+            mutation.mutate({ path: { server_uuid: uuid, record } }, { onSuccess: () => callbacks?.onSuccess?.(null) });
+        },
+    };
+}

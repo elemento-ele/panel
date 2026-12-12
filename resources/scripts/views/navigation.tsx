@@ -107,6 +107,37 @@ export function useNavigation(area: NavArea): NavigationModel {
             .filter(({ entry }) => area !== 'server' || isListed(entry, server))
             .map(({ item }) => item);
 
+        if (area === 'server') {
+            // The Hostimet sidebar order: General, Management, Minecraft, Configuration.
+            const order = [
+                'index',
+                'settings',
+                'activity',
+                'files',
+                'databases',
+                'backups',
+                'network',
+                'subdomains',
+                'variables',
+                'versions',
+                'modpacks',
+                'plugins',
+                'mods',
+                'worlds',
+                'properties',
+                'schedules',
+                'users',
+                'startup',
+            ];
+            const rank = (item: NavItem) => {
+                const index = order.indexOf(item.id);
+
+                return index === -1 ? order.length + item.order : index;
+            };
+
+            items.sort((a, b) => rank(a) - rank(b));
+        }
+
         return { items };
     }, [area, serverId, server]);
 }

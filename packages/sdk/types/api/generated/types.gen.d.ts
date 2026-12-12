@@ -3479,6 +3479,384 @@ export type ClientUpdateStartupVariableRequest = {
      */
     value?: string;
 };
+export type ClientInstallMinecraftServerSoftwareRequest = {
+    /**
+     * The software. Must not be greater than 40 characters.
+     */
+    software?: string;
+    /**
+     * The version. Must not be greater than 60 characters.
+     */
+    version?: string;
+    /**
+     * The build. Must not be greater than 60 characters.
+     */
+    build?: string | null;
+    /**
+     * The type.
+     */
+    type?: 'plugin' | 'mod' | 'modpack';
+    /**
+     * The project id. Must not be greater than 80 characters.
+     */
+    project_id?: string;
+    /**
+     * The version id. Must not be greater than 80 characters.
+     */
+    version_id?: string;
+    /**
+     * The loader. Must not be greater than 40 characters.
+     */
+    loader?: string | null;
+    /**
+     * The game version. Must not be greater than 40 characters.
+     */
+    game_version?: string | null;
+    /**
+     * The file name. Must not be greater than 255 characters.
+     */
+    filename?: string;
+    /**
+     * The URL. Must be a valid URL. Must not be greater than 2048 characters.
+     */
+    url?: string;
+    /**
+     * The display name. Must not be greater than 80 characters.
+     */
+    name?: string | null;
+    /**
+     * The backup.
+     */
+    backup?: boolean;
+    /**
+     * The confirm.
+     */
+    confirm?: boolean;
+};
+export type ClientInstallModrinthProjectRequest = {
+    /**
+     * The software. Must not be greater than 40 characters.
+     */
+    software?: string;
+    /**
+     * The version. Must not be greater than 60 characters.
+     */
+    version?: string;
+    /**
+     * The build. Must not be greater than 60 characters.
+     */
+    build?: string | null;
+    /**
+     * The type.
+     */
+    type?: 'plugin' | 'mod' | 'modpack';
+    /**
+     * The project id. Must not be greater than 80 characters.
+     */
+    project_id?: string;
+    /**
+     * The version id. Must not be greater than 80 characters.
+     */
+    version_id?: string;
+    /**
+     * The loader. Must not be greater than 40 characters.
+     */
+    loader?: string | null;
+    /**
+     * The game version. Must not be greater than 40 characters.
+     */
+    game_version?: string | null;
+    /**
+     * The file name. Must not be greater than 255 characters.
+     */
+    filename?: string;
+    /**
+     * The URL. Must be a valid URL. Must not be greater than 2048 characters.
+     */
+    url?: string;
+    /**
+     * The display name. Must not be greater than 80 characters.
+     */
+    name?: string | null;
+    /**
+     * The backup.
+     */
+    backup?: boolean;
+    /**
+     * The confirm.
+     */
+    confirm?: boolean;
+};
+export type ClientDeleteInstalledMinecraftJarRequest = {
+    /**
+     * The software. Must not be greater than 40 characters.
+     */
+    software?: string;
+    /**
+     * The version. Must not be greater than 60 characters.
+     */
+    version?: string;
+    /**
+     * The build. Must not be greater than 60 characters.
+     */
+    build?: string | null;
+    /**
+     * The type.
+     */
+    type?: 'plugin' | 'mod' | 'modpack';
+    /**
+     * The project id. Must not be greater than 80 characters.
+     */
+    project_id?: string;
+    /**
+     * The version id. Must not be greater than 80 characters.
+     */
+    version_id?: string;
+    /**
+     * The loader. Must not be greater than 40 characters.
+     */
+    loader?: string | null;
+    /**
+     * The game version. Must not be greater than 40 characters.
+     */
+    game_version?: string | null;
+    /**
+     * The file name. Must not be greater than 255 characters.
+     */
+    filename?: string;
+    /**
+     * The URL. Must be a valid URL. Must not be greater than 2048 characters.
+     */
+    url?: string;
+    /**
+     * The display name. Must not be greater than 80 characters.
+     */
+    name?: string | null;
+    /**
+     * The backup.
+     */
+    backup?: boolean;
+    /**
+     * The confirm.
+     */
+    confirm?: boolean;
+};
+export type ClientInstallMinecraftWorldFromUrlRequest = {
+    /**
+     * The software. Must not be greater than 40 characters.
+     */
+    software?: string;
+    /**
+     * The version. Must not be greater than 60 characters.
+     */
+    version?: string;
+    /**
+     * The build. Must not be greater than 60 characters.
+     */
+    build?: string | null;
+    /**
+     * The type.
+     */
+    type?: 'plugin' | 'mod' | 'modpack';
+    /**
+     * The project id. Must not be greater than 80 characters.
+     */
+    project_id?: string;
+    /**
+     * The version id. Must not be greater than 80 characters.
+     */
+    version_id?: string;
+    /**
+     * The loader. Must not be greater than 40 characters.
+     */
+    loader?: string | null;
+    /**
+     * The game version. Must not be greater than 40 characters.
+     */
+    game_version?: string | null;
+    /**
+     * The file name. Must not be greater than 255 characters.
+     */
+    filename?: string;
+    /**
+     * The URL. Must be a valid URL. Must not be greater than 2048 characters.
+     */
+    url?: string;
+    /**
+     * The display name. Must not be greater than 80 characters.
+     */
+    name?: string | null;
+    /**
+     * The backup.
+     */
+    backup?: boolean;
+    /**
+     * The confirm.
+     */
+    confirm?: boolean;
+};
+export type ClientInstallMinecraftWorldFromFileRequest = {
+    /**
+     * The software. Must not be greater than 40 characters.
+     */
+    software?: string;
+    /**
+     * The version. Must not be greater than 60 characters.
+     */
+    version?: string;
+    /**
+     * The build. Must not be greater than 60 characters.
+     */
+    build?: string | null;
+    /**
+     * The type.
+     */
+    type?: 'plugin' | 'mod' | 'modpack';
+    /**
+     * The project id. Must not be greater than 80 characters.
+     */
+    project_id?: string;
+    /**
+     * The version id. Must not be greater than 80 characters.
+     */
+    version_id?: string;
+    /**
+     * The loader. Must not be greater than 40 characters.
+     */
+    loader?: string | null;
+    /**
+     * The game version. Must not be greater than 40 characters.
+     */
+    game_version?: string | null;
+    /**
+     * The file name. Must not be greater than 255 characters.
+     */
+    filename?: string;
+    /**
+     * The URL. Must be a valid URL. Must not be greater than 2048 characters.
+     */
+    url?: string;
+    /**
+     * The display name. Must not be greater than 80 characters.
+     */
+    name?: string | null;
+    /**
+     * The backup.
+     */
+    backup?: boolean;
+    /**
+     * The confirm.
+     */
+    confirm?: boolean;
+};
+export type ClientCreateMinecraftSubdomainRequest = {
+    /**
+     * The software. Must not be greater than 40 characters.
+     */
+    software?: string;
+    /**
+     * The version. Must not be greater than 60 characters.
+     */
+    version?: string;
+    /**
+     * The build. Must not be greater than 60 characters.
+     */
+    build?: string | null;
+    /**
+     * The type.
+     */
+    type?: 'plugin' | 'mod' | 'modpack';
+    /**
+     * The project id. Must not be greater than 80 characters.
+     */
+    project_id?: string;
+    /**
+     * The version id. Must not be greater than 80 characters.
+     */
+    version_id?: string;
+    /**
+     * The loader. Must not be greater than 40 characters.
+     */
+    loader?: string | null;
+    /**
+     * The game version. Must not be greater than 40 characters.
+     */
+    game_version?: string | null;
+    /**
+     * The file name. Must not be greater than 255 characters.
+     */
+    filename?: string;
+    /**
+     * The URL. Must be a valid URL. Must not be greater than 2048 characters.
+     */
+    url?: string;
+    /**
+     * The display name. Must not be greater than 80 characters.
+     */
+    name?: string | null;
+    /**
+     * The backup.
+     */
+    backup?: boolean;
+    /**
+     * The confirm.
+     */
+    confirm?: boolean;
+};
+export type ClientDeleteMinecraftSubdomainRequest = {
+    /**
+     * The software. Must not be greater than 40 characters.
+     */
+    software?: string;
+    /**
+     * The version. Must not be greater than 60 characters.
+     */
+    version?: string;
+    /**
+     * The build. Must not be greater than 60 characters.
+     */
+    build?: string | null;
+    /**
+     * The type.
+     */
+    type?: 'plugin' | 'mod' | 'modpack';
+    /**
+     * The project id. Must not be greater than 80 characters.
+     */
+    project_id?: string;
+    /**
+     * The version id. Must not be greater than 80 characters.
+     */
+    version_id?: string;
+    /**
+     * The loader. Must not be greater than 40 characters.
+     */
+    loader?: string | null;
+    /**
+     * The game version. Must not be greater than 40 characters.
+     */
+    game_version?: string | null;
+    /**
+     * The file name. Must not be greater than 255 characters.
+     */
+    filename?: string;
+    /**
+     * The URL. Must be a valid URL. Must not be greater than 2048 characters.
+     */
+    url?: string;
+    /**
+     * The display name. Must not be greater than 80 characters.
+     */
+    name?: string | null;
+    /**
+     * The backup.
+     */
+    backup?: boolean;
+    /**
+     * The confirm.
+     */
+    confirm?: boolean;
+};
 export type ClientRenameServerRequest = {
     /**
      * The display name. Must be at least 1 character. Must not be greater than 191 characters.
@@ -3815,6 +4193,131 @@ export type ClientListServerActivityFilterOptionsResponseBody = {
     };
 };
 export type ClientGetFileContentsResponseBody = string;
+export type ClientListMinecraftServerSoftwareResponseBody = {
+    data?: Array<{
+        id?: string;
+        name?: string;
+        description?: string;
+        proxy?: boolean;
+        available?: boolean;
+        reason?: string | null;
+    }>;
+    meta?: {
+        current_jar?: string;
+        game_version?: string;
+    };
+};
+export type ClientListMinecraftSoftwareVersionsResponseBody = {
+    data?: Array<{
+        version?: string;
+        stable?: boolean;
+    }>;
+};
+export type ClientListMinecraftSoftwareBuildsResponseBody = {
+    data?: Array<{
+        build?: string;
+        channel?: string;
+        date?: string;
+    }>;
+};
+export type ClientInstallMinecraftServerSoftwareResponseBody = {
+    data?: {
+        software?: string;
+        version?: string;
+        build?: string;
+        jar?: string;
+        backup?: string | null;
+        proxy?: boolean;
+    };
+};
+export type ClientSearchModrinthCatalogResponseBody = {
+    data?: Array<{
+        project_id?: string;
+        slug?: string;
+        title?: string;
+        description?: string;
+        author?: string;
+        icon_url?: string | null;
+        downloads?: number;
+        follows?: number;
+        date_modified?: string;
+        environment?: Array<string>;
+    }>;
+    meta?: {
+        total_hits?: number;
+        offset?: number;
+        limit?: number;
+    };
+};
+export type ClientListModrinthProjectVersionsResponseBody = {
+    data?: Array<{
+        id?: string;
+        name?: string;
+        version_number?: string;
+        version_type?: string;
+        date_published?: string;
+        game_versions?: Array<string>;
+        loaders?: Array<string>;
+        environment?: string;
+        server_safe?: boolean;
+        filename?: string;
+        size?: number;
+    }>;
+};
+export type ClientInstallModrinthProjectResponseBody = {
+    data?: {
+        installed?: Array<string>;
+        installed_files?: number;
+        skipped_files?: number;
+        overrides?: number;
+        backup?: string | null;
+        directory?: string;
+        dependencies?: {
+            minecraft?: string;
+        };
+        warnings?: Array<string>;
+    };
+};
+export type ClientListInstalledMinecraftFilesResponseBody = {
+    data?: Array<{
+        name?: string;
+        size?: number;
+        modified_at?: string;
+    }>;
+};
+export type ClientInstallMinecraftWorldFromUrlResponseBody = {
+    data?: {
+        world?: string;
+        previous_world_backup?: string | null;
+        backup?: string | null;
+    };
+};
+export type ClientInstallMinecraftWorldFromFileResponseBody = {
+    data?: {
+        world?: string;
+        previous_world_backup?: string | null;
+        backup?: string | null;
+    };
+};
+export type ClientListMinecraftSubdomainsResponseBody = {
+    data?: Array<{
+        id?: string;
+        type?: string;
+        name?: string;
+        content?: string;
+    }>;
+    meta?: {
+        configured?: boolean;
+        zone_name?: string | null;
+    };
+};
+export type ClientCreateMinecraftSubdomainResponseBody = {
+    data?: {
+        name?: string;
+        ip?: string;
+        port?: number;
+    };
+};
 /**
  * Filter activity by event name.
  */
@@ -4763,6 +5266,59 @@ export type ClientRestoreServerBackupServerUuidPathParameter = string;
 export type ClientRestoreServerBackupBackupUuidPathParameter = string;
 export type ClientGetStartupConfigurationServerUuidPathParameter = string;
 export type ClientUpdateStartupVariableServerUuidPathParameter = string;
+export type ClientListMinecraftServerSoftwareServerUuidPathParameter = string;
+export type ClientListMinecraftSoftwareVersionsServerUuidPathParameter = string;
+export type ClientListMinecraftSoftwareVersionsSoftwarePathParameter = string;
+export type ClientListMinecraftSoftwareBuildsServerUuidPathParameter = string;
+export type ClientListMinecraftSoftwareBuildsSoftwarePathParameter = string;
+export type ClientListMinecraftSoftwareBuildsVersionPathParameter = string;
+export type ClientInstallMinecraftServerSoftwareServerUuidPathParameter = string;
+/**
+ * plugin, mod or modpack.
+ */
+export type ClientSearchModrinthCatalogTypeQueryParameter = string;
+/**
+ * Search text.
+ */
+export type ClientSearchModrinthCatalogQueryQueryParameter = string | null;
+/**
+ * Server loader, e.g. paper or fabric.
+ */
+export type ClientSearchModrinthCatalogLoaderQueryParameter = string | null;
+/**
+ * Minecraft version.
+ */
+export type ClientSearchModrinthCatalogGameVersionQueryParameter = string | null;
+/**
+ * Result offset.
+ */
+export type ClientSearchModrinthCatalogOffsetQueryParameter = number;
+export type ClientSearchModrinthCatalogServerUuidPathParameter = string;
+/**
+ * plugin, mod or modpack.
+ */
+export type ClientListModrinthProjectVersionsTypeQueryParameter = string;
+/**
+ * Server loader.
+ */
+export type ClientListModrinthProjectVersionsLoaderQueryParameter = string | null;
+/**
+ * Minecraft version.
+ */
+export type ClientListModrinthProjectVersionsGameVersionQueryParameter = string | null;
+export type ClientListModrinthProjectVersionsServerUuidPathParameter = string;
+export type ClientListModrinthProjectVersionsProjectPathParameter = string;
+export type ClientInstallModrinthProjectServerUuidPathParameter = string;
+/**
+ * plugin, mod or world.
+ */
+export type ClientListInstalledMinecraftFilesTypeQueryParameter = string;
+export type ClientListInstalledMinecraftFilesServerUuidPathParameter = string;
+export type ClientInstallMinecraftWorldFromUrlServerUuidPathParameter = string;
+export type ClientInstallMinecraftWorldFromFileServerUuidPathParameter = string;
+export type ClientListMinecraftSubdomainsServerUuidPathParameter = string;
+export type ClientDeleteMinecraftSubdomainServerUuidPathParameter = string;
+export type ClientDeleteMinecraftSubdomainRecordPathParameter = string;
 export type ClientRenameServerServerUuidPathParameter = string;
 export type ClientReinstallServerServerUuidPathParameter = string;
 export type ClientSetServerDockerImageServerUuidPathParameter = string;
@@ -14095,6 +14651,547 @@ export type ClientUpdateStartupVariableResponses = {
     200: ClientEggVariableResource;
 };
 export type ClientUpdateStartupVariableResponse = ClientUpdateStartupVariableResponses[keyof ClientUpdateStartupVariableResponses];
+export type ClientListMinecraftServerSoftwareData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientListMinecraftServerSoftwareServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/software';
+};
+export type ClientListMinecraftServerSoftwareErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientListMinecraftServerSoftwareError = ClientListMinecraftServerSoftwareErrors[keyof ClientListMinecraftServerSoftwareErrors];
+export type ClientListMinecraftServerSoftwareResponses = {
+    200: ClientListMinecraftServerSoftwareResponseBody;
+};
+export type ClientListMinecraftServerSoftwareResponse = ClientListMinecraftServerSoftwareResponses[keyof ClientListMinecraftServerSoftwareResponses];
+export type ClientListMinecraftSoftwareVersionsData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientListMinecraftSoftwareVersionsServerUuidPathParameter;
+        /**
+         * The Minecraft server software ID.
+         */
+        software: ClientListMinecraftSoftwareVersionsSoftwarePathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/software/{software}/versions';
+};
+export type ClientListMinecraftSoftwareVersionsErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientListMinecraftSoftwareVersionsError = ClientListMinecraftSoftwareVersionsErrors[keyof ClientListMinecraftSoftwareVersionsErrors];
+export type ClientListMinecraftSoftwareVersionsResponses = {
+    200: ClientListMinecraftSoftwareVersionsResponseBody;
+};
+export type ClientListMinecraftSoftwareVersionsResponse = ClientListMinecraftSoftwareVersionsResponses[keyof ClientListMinecraftSoftwareVersionsResponses];
+export type ClientListMinecraftSoftwareBuildsData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientListMinecraftSoftwareBuildsServerUuidPathParameter;
+        /**
+         * The Minecraft server software ID.
+         */
+        software: ClientListMinecraftSoftwareBuildsSoftwarePathParameter;
+        /**
+         * The software version.
+         */
+        version: ClientListMinecraftSoftwareBuildsVersionPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/software/{software}/versions/{version}/builds';
+};
+export type ClientListMinecraftSoftwareBuildsErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientListMinecraftSoftwareBuildsError = ClientListMinecraftSoftwareBuildsErrors[keyof ClientListMinecraftSoftwareBuildsErrors];
+export type ClientListMinecraftSoftwareBuildsResponses = {
+    200: ClientListMinecraftSoftwareBuildsResponseBody;
+};
+export type ClientListMinecraftSoftwareBuildsResponse = ClientListMinecraftSoftwareBuildsResponses[keyof ClientListMinecraftSoftwareBuildsResponses];
+export type ClientInstallMinecraftServerSoftwareData = {
+    body?: ClientInstallMinecraftServerSoftwareRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientInstallMinecraftServerSoftwareServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/software/install';
+};
+export type ClientInstallMinecraftServerSoftwareErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientInstallMinecraftServerSoftwareError = ClientInstallMinecraftServerSoftwareErrors[keyof ClientInstallMinecraftServerSoftwareErrors];
+export type ClientInstallMinecraftServerSoftwareResponses = {
+    200: ClientInstallMinecraftServerSoftwareResponseBody;
+};
+export type ClientInstallMinecraftServerSoftwareResponse = ClientInstallMinecraftServerSoftwareResponses[keyof ClientInstallMinecraftServerSoftwareResponses];
+export type ClientSearchModrinthCatalogData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientSearchModrinthCatalogServerUuidPathParameter;
+    };
+    query?: {
+        /**
+         * plugin, mod or modpack.
+         */
+        type?: ClientSearchModrinthCatalogTypeQueryParameter;
+        /**
+         * Search text.
+         */
+        query?: ClientSearchModrinthCatalogQueryQueryParameter;
+        /**
+         * Server loader, e.g. paper or fabric.
+         */
+        loader?: ClientSearchModrinthCatalogLoaderQueryParameter;
+        /**
+         * Minecraft version.
+         */
+        game_version?: ClientSearchModrinthCatalogGameVersionQueryParameter;
+        /**
+         * Result offset.
+         */
+        offset?: ClientSearchModrinthCatalogOffsetQueryParameter;
+    };
+    url: '/api/client/servers/{server_uuid}/minecraft/catalog/search';
+};
+export type ClientSearchModrinthCatalogErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientSearchModrinthCatalogError = ClientSearchModrinthCatalogErrors[keyof ClientSearchModrinthCatalogErrors];
+export type ClientSearchModrinthCatalogResponses = {
+    200: ClientSearchModrinthCatalogResponseBody;
+};
+export type ClientSearchModrinthCatalogResponse = ClientSearchModrinthCatalogResponses[keyof ClientSearchModrinthCatalogResponses];
+export type ClientListModrinthProjectVersionsData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientListModrinthProjectVersionsServerUuidPathParameter;
+        /**
+         * The Modrinth project ID or slug.
+         */
+        project: ClientListModrinthProjectVersionsProjectPathParameter;
+    };
+    query?: {
+        /**
+         * plugin, mod or modpack.
+         */
+        type?: ClientListModrinthProjectVersionsTypeQueryParameter;
+        /**
+         * Server loader.
+         */
+        loader?: ClientListModrinthProjectVersionsLoaderQueryParameter;
+        /**
+         * Minecraft version.
+         */
+        game_version?: ClientListModrinthProjectVersionsGameVersionQueryParameter;
+    };
+    url: '/api/client/servers/{server_uuid}/minecraft/catalog/projects/{project}/versions';
+};
+export type ClientListModrinthProjectVersionsErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientListModrinthProjectVersionsError = ClientListModrinthProjectVersionsErrors[keyof ClientListModrinthProjectVersionsErrors];
+export type ClientListModrinthProjectVersionsResponses = {
+    200: ClientListModrinthProjectVersionsResponseBody;
+};
+export type ClientListModrinthProjectVersionsResponse = ClientListModrinthProjectVersionsResponses[keyof ClientListModrinthProjectVersionsResponses];
+export type ClientInstallModrinthProjectData = {
+    body?: ClientInstallModrinthProjectRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientInstallModrinthProjectServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/catalog/install';
+};
+export type ClientInstallModrinthProjectErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientInstallModrinthProjectError = ClientInstallModrinthProjectErrors[keyof ClientInstallModrinthProjectErrors];
+export type ClientInstallModrinthProjectResponses = {
+    200: ClientInstallModrinthProjectResponseBody;
+};
+export type ClientInstallModrinthProjectResponse = ClientInstallModrinthProjectResponses[keyof ClientInstallModrinthProjectResponses];
+export type ClientDeleteInstalledMinecraftJarData = {
+    body?: ClientDeleteInstalledMinecraftJarRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientListInstalledMinecraftFilesServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/installed';
+};
+export type ClientDeleteInstalledMinecraftJarErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientDeleteInstalledMinecraftJarError = ClientDeleteInstalledMinecraftJarErrors[keyof ClientDeleteInstalledMinecraftJarErrors];
+export type ClientDeleteInstalledMinecraftJarResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+export type ClientDeleteInstalledMinecraftJarResponse = ClientDeleteInstalledMinecraftJarResponses[keyof ClientDeleteInstalledMinecraftJarResponses];
+export type ClientListInstalledMinecraftFilesData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientListInstalledMinecraftFilesServerUuidPathParameter;
+    };
+    query?: {
+        /**
+         * plugin, mod or world.
+         */
+        type?: ClientListInstalledMinecraftFilesTypeQueryParameter;
+    };
+    url: '/api/client/servers/{server_uuid}/minecraft/installed';
+};
+export type ClientListInstalledMinecraftFilesErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientListInstalledMinecraftFilesError = ClientListInstalledMinecraftFilesErrors[keyof ClientListInstalledMinecraftFilesErrors];
+export type ClientListInstalledMinecraftFilesResponses = {
+    200: ClientListInstalledMinecraftFilesResponseBody;
+};
+export type ClientListInstalledMinecraftFilesResponse = ClientListInstalledMinecraftFilesResponses[keyof ClientListInstalledMinecraftFilesResponses];
+export type ClientInstallMinecraftWorldFromUrlData = {
+    body?: ClientInstallMinecraftWorldFromUrlRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientInstallMinecraftWorldFromUrlServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/worlds/install-url';
+};
+export type ClientInstallMinecraftWorldFromUrlErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientInstallMinecraftWorldFromUrlError = ClientInstallMinecraftWorldFromUrlErrors[keyof ClientInstallMinecraftWorldFromUrlErrors];
+export type ClientInstallMinecraftWorldFromUrlResponses = {
+    200: ClientInstallMinecraftWorldFromUrlResponseBody;
+};
+export type ClientInstallMinecraftWorldFromUrlResponse = ClientInstallMinecraftWorldFromUrlResponses[keyof ClientInstallMinecraftWorldFromUrlResponses];
+export type ClientInstallMinecraftWorldFromFileData = {
+    body?: ClientInstallMinecraftWorldFromFileRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientInstallMinecraftWorldFromFileServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/worlds/install-file';
+};
+export type ClientInstallMinecraftWorldFromFileErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientInstallMinecraftWorldFromFileError = ClientInstallMinecraftWorldFromFileErrors[keyof ClientInstallMinecraftWorldFromFileErrors];
+export type ClientInstallMinecraftWorldFromFileResponses = {
+    200: ClientInstallMinecraftWorldFromFileResponseBody;
+};
+export type ClientInstallMinecraftWorldFromFileResponse = ClientInstallMinecraftWorldFromFileResponses[keyof ClientInstallMinecraftWorldFromFileResponses];
+export type ClientListMinecraftSubdomainsData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientListMinecraftSubdomainsServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/subdomains';
+};
+export type ClientListMinecraftSubdomainsErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientListMinecraftSubdomainsError = ClientListMinecraftSubdomainsErrors[keyof ClientListMinecraftSubdomainsErrors];
+export type ClientListMinecraftSubdomainsResponses = {
+    200: ClientListMinecraftSubdomainsResponseBody;
+};
+export type ClientListMinecraftSubdomainsResponse = ClientListMinecraftSubdomainsResponses[keyof ClientListMinecraftSubdomainsResponses];
+export type ClientCreateMinecraftSubdomainData = {
+    body?: ClientCreateMinecraftSubdomainRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientListMinecraftSubdomainsServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/subdomains';
+};
+export type ClientCreateMinecraftSubdomainErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientCreateMinecraftSubdomainError = ClientCreateMinecraftSubdomainErrors[keyof ClientCreateMinecraftSubdomainErrors];
+export type ClientCreateMinecraftSubdomainResponses = {
+    200: ClientCreateMinecraftSubdomainResponseBody;
+};
+export type ClientCreateMinecraftSubdomainResponse = ClientCreateMinecraftSubdomainResponses[keyof ClientCreateMinecraftSubdomainResponses];
+export type ClientDeleteMinecraftSubdomainData = {
+    body?: ClientDeleteMinecraftSubdomainRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientDeleteMinecraftSubdomainServerUuidPathParameter;
+        /**
+         * The Cloudflare DNS record ID.
+         */
+        record: ClientDeleteMinecraftSubdomainRecordPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/subdomains/{record}';
+};
+export type ClientDeleteMinecraftSubdomainErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientDeleteMinecraftSubdomainError = ClientDeleteMinecraftSubdomainErrors[keyof ClientDeleteMinecraftSubdomainErrors];
+export type ClientDeleteMinecraftSubdomainResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+export type ClientDeleteMinecraftSubdomainResponse = ClientDeleteMinecraftSubdomainResponses[keyof ClientDeleteMinecraftSubdomainResponses];
 export type ClientRenameServerData = {
     body: ClientRenameServerRequest;
     path: {
