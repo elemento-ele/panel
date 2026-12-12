@@ -86,9 +86,15 @@ export default function AuthLayout({ model, className, children }: ViewProps<'la
                         </span>
                     </a>
 
-                    <nav aria-label='Hostimet' className='ml-4 hidden items-center gap-7 text-sm text-slate-300 xl:flex'>
+                    <nav
+                        aria-label='Hostimet'
+                        className='ml-4 hidden items-center gap-7 text-sm text-slate-300 xl:flex'
+                    >
                         {navItems.map((item) => (
-                            <span key={item} className='flex cursor-pointer items-center gap-1 transition-colors hover:text-white'>
+                            <span
+                                key={item}
+                                className='flex cursor-pointer items-center gap-1 transition-colors hover:text-white'
+                            >
                                 {item}
                                 {(item === 'Game Servers' || item === 'Cloud Server' || item === 'Panels') && (
                                     <ChevronDown className='h-3.5 w-3.5 text-slate-500' />
@@ -127,8 +133,8 @@ export default function AuthLayout({ model, className, children }: ViewProps<'la
                             <span className='text-orange-500'>Minecraft</span> Servers
                         </h1>
                         <p className='mt-6 max-w-xl text-lg leading-relaxed text-slate-400'>
-                            Experience lightning-fast performance, unbeatable reliability, and 24/7 support for all
-                            your favorite games.
+                            Experience lightning-fast performance, unbeatable reliability, and 24/7 support for all your
+                            favorite games.
                         </p>
                         <div className='mt-14 flex flex-wrap gap-x-10 gap-y-6'>
                             {features.map(({ icon: Icon, title, text }) => (
