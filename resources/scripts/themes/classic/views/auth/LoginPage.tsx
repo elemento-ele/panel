@@ -5,7 +5,7 @@ import { TextField } from '../shared/fields';
 import AuthCard, { authLinkClass } from './AuthCard';
 
 const inputClass =
-    'rounded-lg border-white/10 bg-[#0d1424] px-4 py-3.5 text-white placeholder:text-slate-500 focus:border-orange-500 focus:ring-orange-500/30';
+    'rounded-lg border-border bg-background px-4 py-3.5 text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/30';
 
 export default function LoginPage({ model, className }: ViewProps<'page.auth.login'>) {
     const { fields, Captcha } = model;
@@ -23,12 +23,12 @@ export default function LoginPage({ model, className }: ViewProps<'page.auth.log
                 <TextField field={fields.password} light label='Password' className={inputClass} />
             </div>
             <div className='mt-5 flex items-center justify-between'>
-                <label className='flex cursor-pointer items-center gap-2 text-sm text-slate-300'>
+                <label className='flex cursor-pointer items-center gap-2 text-sm text-secondary-foreground'>
                     <input
                         type='checkbox'
                         checked={remember}
                         onChange={(event) => setRemember(event.target.checked)}
-                        className='h-4 w-4 rounded border-white/20 bg-[#0d1424] accent-orange-500'
+                        className='h-4 w-4 rounded border-border bg-background accent-primary'
                     />
                     Remember me
                 </label>
@@ -42,7 +42,7 @@ export default function LoginPage({ model, className }: ViewProps<'page.auth.log
                     size='xlarge'
                     disabled={!model.canSubmit}
                     isLoading={model.submitting}
-                    className='rounded-lg border-orange-500 bg-orange-500 py-3.5 text-base font-semibold normal-case tracking-normal text-white transition-colors hover:border-orange-400 hover:bg-orange-400'
+                    className='rounded-lg border-primary bg-primary py-3.5 text-base font-semibold normal-case tracking-normal text-foreground transition-colors hover:border-primary/80 hover:bg-primary/80'
                 >
                     Sign in &rarr;
                 </Button>

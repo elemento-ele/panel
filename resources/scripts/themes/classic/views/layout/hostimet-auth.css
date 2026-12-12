@@ -1,0 +1,30 @@
+/*
+ * Hostimet auth shell: the marketing site's dark navy/orange palette, scoped to the
+ * sign-in pages. Token overrides recolour the card, inputs and buttons inside the
+ * shell without touching the rest of the panel; later pages can lift these values
+ * into the theme proper.
+ */
+.hostimet-auth {
+    --background: #0d1424;
+    --foreground: #f8fafc;
+    --card: #0a0f1a;
+    --card-foreground: #f8fafc;
+    --primary: #f97316;
+    --primary-foreground: #ffffff;
+    --secondary-foreground: #cbd5e1;
+    --muted-foreground: #94a3b8;
+    --border: rgb(255 255 255 / 0.1);
+    --input: #0d1424;
+    --input-border: rgb(255 255 255 / 0.1);
+    --ring: #f97316;
+
+    background-color: #05080f;
+    background-image:
+        radial-gradient(circle at 18% 78%, rgb(249 115 22 / 0.14), transparent 34rem),
+        radial-gradient(circle at 82% 12%, rgb(30 58 138 / 0.35), transparent 40rem),
+        radial-gradient(circle at 70% 88%, rgb(249 115 22 / 0.08), transparent 26rem),
+        linear-gradient(180deg, rgb(5 8 15 / 0.55), rgb(5 8 15 / 0.92) 78%),
+        repeating-linear-gradient(0deg, rgb(148 163 184 / 0.045) 0 1px, transparent 1px 72px),
+        repeating-linear-gradient(90deg, rgb(148 163 184 / 0.045) 0 1px, transparent 1px 72px),
+        linear-gradient(135deg, #0a1120 0%, #071224 45%, #04070d 100%);
+}
