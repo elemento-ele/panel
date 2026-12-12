@@ -136,7 +136,7 @@ describe('page.auth.login', () => {
         fireEvent.change(screen.getByLabelText('Username or Email'), { target: { value: 'alex' } });
         fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct horse' } });
         await act(async () => {
-            fireEvent.click(screen.getByRole('button', { name: 'Login' }));
+            fireEvent.click(screen.getByRole('button', { name: /Sign in/ }));
         });
 
         await waitFor(() => expect(router!.state.location.pathname).toBe('/auth/login/checkpoint'));
@@ -154,7 +154,7 @@ describe('page.auth.login', () => {
         fireEvent.change(screen.getByLabelText('Username or Email'), { target: { value: '' } });
 
         expect(await screen.findByText('A username or email must be provided.')).toBeVisible();
-        expect(screen.getByRole('button', { name: 'Login' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: /Sign in/ })).toBeDisabled();
         expect(mocks.login).not.toHaveBeenCalled();
     });
 
@@ -170,7 +170,7 @@ describe('page.auth.login', () => {
 
         mocks.execute.mockResolvedValueOnce(null);
         await act(async () => {
-            fireEvent.click(screen.getByRole('button', { name: 'Login' }));
+            fireEvent.click(screen.getByRole('button', { name: /Sign in/ }));
         });
 
         expect(error).toHaveBeenCalledWith('Captcha verification failed, please try again.');
@@ -178,7 +178,7 @@ describe('page.auth.login', () => {
 
         mocks.execute.mockResolvedValueOnce('captcha-token');
         await act(async () => {
-            fireEvent.click(screen.getByRole('button', { name: 'Login' }));
+            fireEvent.click(screen.getByRole('button', { name: /Sign in/ }));
         });
 
         expect(mocks.login).toHaveBeenCalledWith({
