@@ -1889,6 +1889,17 @@ export type AdminCreateServerRequest = {
     extensions?: ExtensionFields;
 };
 
+export type AdminBulkServerPowerActionRequest = {
+    /**
+     * Server ids to act on (maximum 50).
+     */
+    server_ids: Array<number>;
+    /**
+     * Power signal: start, stop, restart or kill.
+     */
+    signal: string;
+};
+
 export type AdminUpdateServerDetailsRequest = {
     /**
      * An external identifier for this resource. Must be between 1 and 191 characters.
@@ -4835,6 +4846,25 @@ export type ClientSetServerDockerImageRequest = {
     docker_image: string;
 };
 
+export type ClientChangeServerEggRequest = {
+    /**
+     * The egg to switch to.
+     */
+    egg_id: number;
+    /**
+     * Docker image offered by the new egg; defaults to its first image.
+     */
+    docker_image?: string;
+    /**
+     * Start a backup before switching.
+     */
+    backup_first?: boolean;
+    /**
+     * Stop the server first when it is online.
+     */
+    auto_stop?: boolean;
+};
+
 export type AdminListActivityFilterOptionsResponseBody = {
     data?: {
         events?: Array<string>;
@@ -5006,6 +5036,46 @@ export type AdminDisableExtensionResponseBody = {
          * When the last failure was recorded.
          */
         errored_at: string | null;
+    };
+};
+
+export type AdminBulkServerPowerActionResponseBody = {
+    data?: {
+        signal?: string;
+        results?: Array<{
+            server_id?: number;
+            name?: string;
+            ok?: boolean;
+            error?: string | null;
+        }>;
+    };
+};
+
+export type AdminGetNodeHealthResponseBody = {
+    data?: {
+        latest_daemon_version?: string;
+        nodes?: Array<{
+            id?: number;
+            name?: string;
+            fqdn?: string;
+            maintenance_mode?: boolean;
+            reachable?: boolean;
+            error?: string | null;
+            daemon_version?: string;
+            os?: string;
+            architecture?: string;
+            kernel_version?: string;
+            cpu_threads?: number;
+            memory_bytes?: number;
+            servers_count?: number;
+            allocations_total?: number;
+            allocations_used?: number;
+            memory_allocated_percent?: number;
+            disk_allocated_percent?: number;
+            memory_capacity_mib?: number;
+            disk_capacity_mib?: number;
+            alerts?: Array<unknown>;
+        }>;
     };
 };
 
@@ -5686,6 +5756,67 @@ export type ClientGetMinecraftCrashReportResponseBody = {
     data?: {
         name?: string;
         content?: string;
+    };
+};
+
+export type ClientListSwitchableEggsResponseBody = {
+    data?: {
+        current_egg_id?: number;
+        image?: string;
+        startup?: string;
+        eggs?: Array<{
+            id?: number;
+            name?: string;
+            description?: string;
+            tags?: Array<string>;
+            docker_images?: Array<string>;
+            startup?: string;
+            current?: boolean;
+        }>;
+    };
+};
+
+export type ClientChangeServerEggResponseBody = {
+    data?: {
+        egg?: {
+            id?: number;
+            name?: string;
+            description?: string;
+            tags?: Array<string>;
+            docker_images?: Array<string>;
+            startup?: string;
+            current?: boolean;
+        };
+        image?: string;
+        startup?: string;
+        kept?: Array<unknown>;
+        defaults?: Array<unknown>;
+        reset?: Array<unknown>;
+        dropped?: Array<unknown>;
+        backup_id?: string | null;
+        stopped?: boolean;
+        warnings?: Array<unknown>;
+        note?: string;
+    };
+};
+
+export type ClientPreviewEggChangeResponseBody = {
+    data?: {
+        egg?: {
+            id?: number;
+            name?: string;
+            description?: string;
+            tags?: Array<string>;
+            docker_images?: Array<string>;
+            startup?: string;
+            current?: boolean;
+        };
+        same_egg?: boolean;
+        kept?: Array<unknown>;
+        defaults?: Array<unknown>;
+        reset?: Array<unknown>;
+        dropped?: Array<unknown>;
+        warnings?: Array<unknown>;
     };
 };
 
@@ -7136,6 +7267,12 @@ export type ClientRenameServerServerUuidPathParameter = string;
 export type ClientReinstallServerServerUuidPathParameter = string;
 
 export type ClientSetServerDockerImageServerUuidPathParameter = string;
+
+export type ClientListSwitchableEggsServerUuidPathParameter = string;
+
+export type ClientPreviewEggChangeServerUuidPathParameter = string;
+
+export type ClientPreviewEggChangeEggIdPathParameter = number;
 
 export type AdminListLanguagesData = {
     body?: never;
@@ -8830,6 +8967,36 @@ export type AdminGetServerResponses = {
 
 export type AdminGetServerResponse = AdminGetServerResponses[keyof AdminGetServerResponses];
 
+export type AdminBulkServerPowerActionData = {
+    body: AdminBulkServerPowerActionRequest;
+    path?: never;
+    query?: never;
+    url: '/api/admin/servers/bulk-power';
+};
+
+export type AdminBulkServerPowerActionErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type AdminBulkServerPowerActionError = AdminBulkServerPowerActionErrors[keyof AdminBulkServerPowerActionErrors];
+
+export type AdminBulkServerPowerActionResponses = {
+    200: AdminBulkServerPowerActionResponseBody;
+};
+
+export type AdminBulkServerPowerActionResponse = AdminBulkServerPowerActionResponses[keyof AdminBulkServerPowerActionResponses];
+
 export type AdminUpdateServerDetailsData = {
     body: AdminUpdateServerDetailsRequest;
     path: {
@@ -9643,6 +9810,32 @@ export type AdminCreateNodeResponses = {
 };
 
 export type AdminCreateNodeResponse = AdminCreateNodeResponses[keyof AdminCreateNodeResponses];
+
+export type AdminGetNodeHealthData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/nodes/health';
+};
+
+export type AdminGetNodeHealthErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+};
+
+export type AdminGetNodeHealthError = AdminGetNodeHealthErrors[keyof AdminGetNodeHealthErrors];
+
+export type AdminGetNodeHealthResponses = {
+    200: AdminGetNodeHealthResponseBody;
+};
+
+export type AdminGetNodeHealthResponse = AdminGetNodeHealthResponses[keyof AdminGetNodeHealthResponses];
 
 export type AdminDeleteNodeData = {
     body?: never;
@@ -19544,6 +19737,127 @@ export type ClientSetServerDockerImageResponses = {
 };
 
 export type ClientSetServerDockerImageResponse = ClientSetServerDockerImageResponses[keyof ClientSetServerDockerImageResponses];
+
+export type ClientListSwitchableEggsData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientListSwitchableEggsServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/settings/egg';
+};
+
+export type ClientListSwitchableEggsErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientListSwitchableEggsError = ClientListSwitchableEggsErrors[keyof ClientListSwitchableEggsErrors];
+
+export type ClientListSwitchableEggsResponses = {
+    200: ClientListSwitchableEggsResponseBody;
+};
+
+export type ClientListSwitchableEggsResponse = ClientListSwitchableEggsResponses[keyof ClientListSwitchableEggsResponses];
+
+export type ClientChangeServerEggData = {
+    body: ClientChangeServerEggRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientListSwitchableEggsServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/settings/egg';
+};
+
+export type ClientChangeServerEggErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientChangeServerEggError = ClientChangeServerEggErrors[keyof ClientChangeServerEggErrors];
+
+export type ClientChangeServerEggResponses = {
+    200: ClientChangeServerEggResponseBody;
+};
+
+export type ClientChangeServerEggResponse = ClientChangeServerEggResponses[keyof ClientChangeServerEggResponses];
+
+export type ClientPreviewEggChangeData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientPreviewEggChangeServerUuidPathParameter;
+        /**
+         * The egg ID.
+         */
+        egg_id: ClientPreviewEggChangeEggIdPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/settings/egg/{egg_id}/preview';
+};
+
+export type ClientPreviewEggChangeErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientPreviewEggChangeError = ClientPreviewEggChangeErrors[keyof ClientPreviewEggChangeErrors];
+
+export type ClientPreviewEggChangeResponses = {
+    200: ClientPreviewEggChangeResponseBody;
+};
+
+export type ClientPreviewEggChangeResponse = ClientPreviewEggChangeResponses[keyof ClientPreviewEggChangeResponses];
 
 export type AuthGetCsrfCookieData = {
     body?: never;

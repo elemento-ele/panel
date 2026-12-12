@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { classicSdkImports } from './scripts/classic-sdk-imports.mjs';
+// @ts-expect-error plain .mjs helper without type declarations
+import { writePwaIcons } from './scripts/pwa-icons.mjs';
 
 // A single build hash exposed to the app the same way the old webpack EnvironmentPlugin did.
 const buildHash = process.env.PTERODACTYL_BUILD_HASH ?? Date.now().toString(16);
@@ -117,6 +119,16 @@ export default defineConfig(({ mode }) => {
             // No custom transforms are needed (twin.macro / styled-components are long gone).
             react(),
             manifestIntegrity(),
+            {
+                // Hostimet PWA icons are drawn from the brand colours at
+                // build time (see scripts/pwa-icons.mjs) into
+                // public/assets/pwa/, where manifest.webmanifest points.
+                name: 'hostimet-pwa-icons',
+                apply: 'build' as const,
+                writeBundle(options: { dir?: string }) {
+                    writePwaIcons(options.dir!);
+                },
+            },
             mainChunks.plugin,
             classicSdkImports(fileURLToPath(new URL('./resources/scripts/', import.meta.url))),
         ],

@@ -6,8 +6,10 @@ import { syncThemeColorMeta } from '@/lib/theme';
 import { bootTheme } from '@/views/boot';
 import '@/router/view-transitions.css';
 import { followCurrentUserLanguage } from './i18n';
+import { registerServiceWorker } from './pwa';
 
 followCurrentUserLanguage(queryClient);
+registerServiceWorker();
 syncThemeColorMeta();
 
 const container = document.getElementById('app');

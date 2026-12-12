@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
     Archive,
     CalendarClock,
@@ -11,6 +11,7 @@ import {
     Layers,
     LayoutDashboard,
     LogOut,
+    Menu,
     Moon,
     Network,
     Puzzle,
@@ -22,9 +23,20 @@ import {
     UserCog,
     UserRound,
     Users,
+    X,
     type LucideIcon,
 } from 'lucide-react';
-import { Avatar, cn, DropdownMenu, Icon, NavigationLabel, PanelLink, SpinnerOverlay, Tooltip } from '@/sdk';
+import {
+    Avatar,
+    cn,
+    DropdownMenu,
+    Icon,
+    NavigationLabel,
+    PanelLink,
+    SpinnerOverlay,
+    Tooltip,
+    usePanelLocation,
+} from '@/sdk';
 import {
     Main,
     Navigation,
@@ -299,22 +311,88 @@ function AccountFooter({ model }: { model: AppLayoutModel }) {
     );
 }
 
+function SidebarContent({ model }: { model: AppLayoutModel }) {
+    return (
+        <>
+            <Logo model={model} />
+            <div className='mt-6 flex flex-1 flex-col gap-0.5'>
+                <Slot name='nav.items.before' />
+                <SidebarBody model={model} />
+                <Slot name='nav.items.after' />
+            </div>
+            <AccountFooter model={model} />
+        </>
+    );
+}
+
 export default function AppLayout({ model, className, children }: ViewProps<'layout.app'>) {
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    const { pathname } = usePanelLocation();
+
+    // Navigating from the drawer closes it; Escape closes it too.
+    useEffect(() => setDrawerOpen(false), [pathname]);
+    useEffect(() => {
+        if (!drawerOpen) {
+            return;
+        }
+
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setDrawerOpen(false);
+            }
+        };
+
+        document.addEventListener('keydown', onKey);
+        document.body.style.overflow = 'hidden';
+
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            document.body.style.overflow = '';
+        };
+    }, [drawerOpen]);
+
     return (
         <div className={cn('flex min-h-dvh w-full', className)}>
             <SpinnerOverlay visible={model.signingOut} />
             <aside className='sticky top-0 hidden h-dvh w-sidebar shrink-0 flex-col overflow-y-auto border-r border-border bg-card px-3 py-5 lg:flex'>
-                <Logo model={model} />
-                <div className='mt-6 flex flex-1 flex-col gap-0.5'>
-                    <Slot name='nav.items.before' />
-                    <SidebarBody model={model} />
-                    <Slot name='nav.items.after' />
-                </div>
-                <AccountFooter model={model} />
+                <SidebarContent model={model} />
             </aside>
+            {drawerOpen && (
+                <div className='fixed inset-0 z-40 lg:hidden'>
+                    <button
+                        type='button'
+                        aria-label='Close menu'
+                        onClick={() => setDrawerOpen(false)}
+                        className='absolute inset-0 h-full w-full cursor-default bg-background/80'
+                    />
+                    <aside
+                        aria-label='Menu'
+                        className='absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col overflow-y-auto border-r border-border bg-card px-3 py-5'
+                    >
+                        <button
+                            type='button'
+                            aria-label='Close menu'
+                            onClick={() => setDrawerOpen(false)}
+                            className='absolute right-3 top-4 rounded-lg border-0 bg-transparent p-2 text-muted-foreground hover:text-foreground'
+                        >
+                            <Icon icon={X} className='size-5' />
+                        </button>
+                        <SidebarContent model={model} />
+                    </aside>
+                </div>
+            )}
             <div className='min-w-0 flex-1'>
-                <div className='sticky top-0 z-30 flex items-center gap-3 px-4 pt-4 sm:px-6'>
-                    <div className='lg:hidden'>
+                <div className='sticky top-0 z-30 flex items-center gap-2 px-4 pt-4 sm:gap-3 sm:px-6'>
+                    <button
+                        type='button'
+                        aria-label='Open menu'
+                        aria-expanded={drawerOpen}
+                        onClick={() => setDrawerOpen(true)}
+                        className='shrink-0 rounded-lg border border-border bg-card p-2.5 text-foreground lg:hidden'
+                    >
+                        <Icon icon={Menu} className='size-5' />
+                    </button>
+                    <div className='hidden min-[480px]:block lg:hidden'>
                         <Logo model={model} />
                     </div>
                     <View name='app.search' className='min-w-0 flex-1 sm:max-w-md' />
