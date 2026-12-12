@@ -22,6 +22,7 @@ use Pterodactyl\Models\Server;
 use Pterodactyl\Services\Minecraft\CatalogInstaller;
 use Pterodactyl\Services\Minecraft\MinecraftInstaller;
 use Pterodactyl\Services\Minecraft\ModrinthClient;
+use Pterodactyl\Services\Minecraft\ModrinthInstallTracker;
 use Pterodactyl\Services\Minecraft\SoftwareCatalog;
 use Pterodactyl\Services\Minecraft\SubdomainService;
 use Pterodactyl\Tests\TestCase;
@@ -118,7 +119,7 @@ test('plugin install pulls required dependencies first into plugins folder', fun
     $mkdir = Mockery::mock(CreatesDirectories::class);
     $mkdir->shouldReceive('create')->once();
 
-    $result = (new CatalogInstaller(new ModrinthClient, installer(['pull' => $pull, 'mkdir' => $mkdir])))
+    $result = (new CatalogInstaller(new ModrinthClient, installer(['pull' => $pull, 'mkdir' => $mkdir]), Mockery::mock(ModrinthInstallTracker::class)->shouldIgnoreMissing()))
         ->installJar(server(), 'plugin', 'main', 'paper', '1.21.4', false);
 
     expect($result['installed'])->toBe(['dep.jar', 'main.jar']);
@@ -138,7 +139,7 @@ test('client-only mod versions cannot be installed on a server', function (): vo
     $mkdir = Mockery::mock(CreatesDirectories::class);
     $mkdir->shouldReceive('create')->once();
 
-    expect(fn () => (new CatalogInstaller(new ModrinthClient, installer(['mkdir' => $mkdir])))
+    expect(fn () => (new CatalogInstaller(new ModrinthClient, installer(['mkdir' => $mkdir]), Mockery::mock(ModrinthInstallTracker::class)->shouldIgnoreMissing()))
         ->installJar(server(), 'mod', 'sodium', 'fabric', '1.21.4', false))
         ->toThrow(HttpException::class, 'client-only');
 });
@@ -275,7 +276,7 @@ test('world install validates level.dat and moves the old world aside', function
         'read' => $read,
     ]);
 
-    $result = (new CatalogInstaller(new ModrinthClient, $installer))->installWorldArchive(server(), 'myworld.zip', false);
+    $result = (new CatalogInstaller(new ModrinthClient, $installer, Mockery::mock(ModrinthInstallTracker::class)->shouldIgnoreMissing()))->installWorldArchive(server(), 'myworld.zip', false);
 
     expect($result['world'])->toBe('world')
         ->and($result['previous_world_backup'])->toStartWith('world-backup-');
@@ -341,7 +342,7 @@ test('modpack install pulls server files, skips client files, writes overrides',
 
     $installer = installer(['pull' => $pull, 'list' => $list, 'delete' => $delete, 'mkdir' => $mkdir, 'write' => $write]);
 
-    $result = (new CatalogInstaller(new ModrinthClient, $installer))->installModpack(server(), 'pack', false);
+    $result = (new CatalogInstaller(new ModrinthClient, $installer, Mockery::mock(ModrinthInstallTracker::class)->shouldIgnoreMissing()))->installModpack(server(), 'pack', false);
 
     expect($result['installed_files'])->toBe(1)
         ->and($result['skipped_files'])->toBe(2)
@@ -449,7 +450,7 @@ test('software install swaps staged jar in and cleans staging and previous', fun
     $variables = Mockery::mock(UpdatesServerVariable::class);
     $variables->shouldReceive('update')->zeroOrMoreTimes();
     $installer = installer(['pull' => $pull, 'list' => $list, 'rename' => $rename, 'delete' => $delete, 'write' => $write, 'variables' => $variables]);
-    $result = (new CatalogInstaller(new ModrinthClient, $installer))->installSoftware(
+    $result = (new CatalogInstaller(new ModrinthClient, $installer, Mockery::mock(ModrinthInstallTracker::class)->shouldIgnoreMissing()))->installSoftware(
         server(),
         'paper',
         '26.3',
@@ -491,7 +492,7 @@ test('software install restores old jar and removes staging when swap fails', fu
 
     $installer = installer(['pull' => $pull, 'list' => $list, 'rename' => $rename, 'delete' => $delete]);
 
-    expect(fn () => (new CatalogInstaller(new ModrinthClient, $installer))->installSoftware(
+    expect(fn () => (new CatalogInstaller(new ModrinthClient, $installer, Mockery::mock(ModrinthInstallTracker::class)->shouldIgnoreMissing()))->installSoftware(
         server(),
         'paper',
         '26.3',

@@ -42,6 +42,28 @@ class ServerProperties
         return rtrim($content, "\n").($content === '' ? '' : "\n").$encoded."\n";
     }
 
+    /** Remove every line for a key, leaving all other lines untouched. */
+    public static function remove(string $content, string $key): string
+    {
+        $lines = preg_split('/(?<=\n)/', $content) ?: [];
+
+        return implode('', array_filter(
+            $lines,
+            fn (string $line): bool => preg_match('/^\s*'.preg_quote($key, '/').'\s*=/', $line) !== 1,
+        ));
+    }
+
+    /** World folder from level-name, defaulting to "world" like vanilla. */
+    public static function levelName(?string $content): string
+    {
+        $name = $content === null ? null : self::get($content, 'level-name');
+        if ($name !== null && preg_match('#^[A-Za-z0-9._-]+$#', trim($name)) === 1) {
+            return trim($name);
+        }
+
+        return 'world';
+    }
+
     /** Resolve \uXXXX escapes (and \\n line breaks) for display/editing. */
     public static function decode(string $value): string
     {

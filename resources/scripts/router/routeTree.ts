@@ -472,6 +472,18 @@ const serverChildren = [
     }),
     createRoute({
         getParentRoute: () => serverRoute,
+        path: 'datapacks',
+        staticData: { nav: { label: 'Datapacks', icon: 'database', group: 'Minecraft' } },
+        component: componentRoute(() => import('@/components/server/minecraft/DatapacksPage')),
+    }),
+    createRoute({
+        getParentRoute: () => serverRoute,
+        path: 'resource-packs',
+        staticData: { nav: { label: 'Resource Packs', icon: 'palette', group: 'Minecraft' } },
+        component: componentRoute(() => import('@/components/server/minecraft/ResourcePacksPage')),
+    }),
+    createRoute({
+        getParentRoute: () => serverRoute,
         path: 'worlds',
         staticData: { nav: { label: 'Worlds', icon: 'map', group: 'Minecraft' } },
         component: componentRoute(() => import('@/components/server/minecraft/WorldsPage')),

@@ -23,6 +23,10 @@ import {
     clientListMinecraftSubdomainsOptions,
     clientListModrinthProjectVersionsOptions,
     clientSearchModrinthCatalogOptions,
+    clientCheckMinecraftInstallUpdatesOptions,
+    clientClearMinecraftResourcePackMutation,
+    clientGetMinecraftResourcePackOptions,
+    clientUpdateTrackedMinecraftInstallMutation,
 } from '@/api/generated/@tanstack/react-query.gen';
 import type {
     ClientCreateMinecraftSubdomainRequest,
@@ -31,6 +35,7 @@ import type {
     ClientInstallMinecraftWorldFromFileRequest,
     ClientInstallMinecraftWorldFromUrlRequest,
     ClientInstallModrinthProjectRequest,
+    ClientUpdateTrackedMinecraftInstallRequest,
 } from '@/api/generated';
 
 export interface Software {
@@ -68,9 +73,21 @@ export interface InstalledItem {
     name: string;
     size: number | null;
     modified_at: string | null;
+    /** False = installed outside the panel; version is honestly unknown. */
+    tracked: boolean;
+    project_id: string | null;
+    project_title: string | null;
+    version_id: string | null;
+    version_number: string | null;
 }
 
-export type CatalogType = 'plugin' | 'mod' | 'modpack';
+export interface UpdateCheck {
+    filename: string;
+    update_available: boolean;
+    latest_version_number: string | null;
+}
+
+export type CatalogType = 'plugin' | 'mod' | 'modpack' | 'datapack' | 'resourcepack';
 
 export interface InstallStatus {
     state: 'queued' | 'running' | 'done' | 'error';
@@ -184,17 +201,92 @@ export const useCatalogVersions = (
             })),
     });
 
-export const useInstalled = (uuid: string, type: 'plugin' | 'mod' | 'world', enabled: boolean) =>
+export const useInstalled = (uuid: string, type: 'plugin' | 'mod' | 'datapack' | 'world', enabled: boolean) =>
     useQuery({
         ...clientListInstalledMinecraftFilesOptions({ path: { server_uuid: uuid }, query: { type } }),
         enabled: enabled && uuid.length > 0,
-        select: (data) =>
-            (data.data ?? []).map((item): InstalledItem => ({
+        select: (data) => ({
+            items: (data.data ?? []).map((item): InstalledItem => ({
                 name: item.name ?? '',
                 size: item.size ?? null,
                 modified_at: item.modified_at ?? null,
+                tracked: item.tracked ?? false,
+                project_id: item.project_id ?? null,
+                project_title: item.project_title ?? null,
+                version_id: item.version_id ?? null,
+                version_number: item.version_number ?? null,
+            })),
+            directory: data.meta?.directory ?? null,
+        }),
+    });
+
+/** Real update check against Modrinth for tracked installs of one type. */
+export const useInstallUpdates = (
+    uuid: string,
+    type: CatalogType,
+    loader: string,
+    gameVersion: string,
+    enabled: boolean
+) =>
+    useQuery({
+        ...clientCheckMinecraftInstallUpdatesOptions({
+            path: { server_uuid: uuid },
+            query: { type, loader: loader || undefined, game_version: gameVersion || undefined },
+        }),
+        enabled: enabled && uuid.length > 0,
+        select: (data) =>
+            (data.data ?? []).map((check): UpdateCheck => ({
+                filename: check.filename ?? '',
+                update_available: check.update_available ?? false,
+                latest_version_number: check.latest_version_number ?? null,
             })),
     });
+
+export interface ResourcePackState {
+    exists: boolean;
+    url: string | null;
+    sha1: string | null;
+    require: boolean;
+    tracked: boolean;
+    version_number: string | null;
+    filename: string | null;
+}
+
+export const useResourcePack = (uuid: string) =>
+    useQuery({
+        ...clientGetMinecraftResourcePackOptions({ path: { server_uuid: uuid } }),
+        enabled: uuid.length > 0,
+        select: (data): ResourcePackState => ({
+            exists: data.data?.exists ?? false,
+            url: data.data?.url ?? null,
+            sha1: data.data?.sha1 ?? null,
+            require: data.data?.require ?? false,
+            tracked: data.data?.tracked ?? false,
+            version_number: data.data?.version_number ?? null,
+            filename: data.data?.filename ?? null,
+        }),
+    });
+
+export function useClearResourcePack(uuid: string) {
+    const queryClient = useQueryClient();
+    const mutation = useMutation({
+        ...clientClearMinecraftResourcePackMutation(),
+        onError: (error) => toast.error(httpErrorToHuman(error)),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientGetMinecraftResourcePack' }] });
+        },
+    });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (callbacks?: Callbacks<null>) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid } },
+                { onSuccess: () => callbacks?.onSuccess?.(null), onError: (error) => callbacks?.onError?.(error) }
+            );
+        },
+    };
+}
 
 export const useSubdomains = (uuid: string) =>
     useQuery({
@@ -224,6 +316,8 @@ function useInstallCallbacks() {
             void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientListInstalledMinecraftFiles' }] });
             void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientListMinecraftSubdomains' }] });
             void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientListMinecraftServerSoftware' }] });
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientCheckMinecraftInstallUpdates' }] });
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientGetMinecraftResourcePack' }] });
         },
         onError: (error: Error) => toast.error(httpErrorToHuman(error)),
     };
@@ -279,6 +373,26 @@ export function useInstallCatalog(uuid: string) {
                             installed_files: data.data?.installed_files ?? 0,
                             warnings: data.data?.warnings ?? [],
                         }),
+                    onError: (error) => callbacks?.onError?.(error),
+                }
+            );
+        },
+    };
+}
+
+export function useUpdateInstalled(uuid: string) {
+    const mutation = useMutation({ ...clientUpdateTrackedMinecraftInstallMutation(), ...useInstallCallbacks() });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (
+            body: ClientUpdateTrackedMinecraftInstallRequest,
+            callbacks?: Callbacks<{ updated_to: string | null }>
+        ) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body, timeout: INSTALL_TIMEOUT },
+                {
+                    onSuccess: (data) => callbacks?.onSuccess?.({ updated_to: data.data?.updated_to ?? null }),
                     onError: (error) => callbacks?.onError?.(error),
                 }
             );
