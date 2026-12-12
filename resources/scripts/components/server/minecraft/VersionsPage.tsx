@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Info, Layers } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -6,6 +6,7 @@ import {
     useSoftware,
     useSoftwareBuilds,
     useSoftwareVersions,
+    type InstallStatus,
     type Software,
 } from '@/api/server/minecraft/queries';
 import { useCurrentServerUuid } from '@/api/server/queries';
@@ -213,8 +214,9 @@ function useInstallFlow(
     selected: Software | null,
     version: string,
     build: string,
-    meta: { current_jar: string; backup_limit: number | null } | undefined,
-    onInstalled: () => void
+    meta: { current_jar: string; backup_limit: number | null; install_status?: InstallStatus | null } | undefined,
+    onInstalled: () => void,
+    onPoll: () => void
 ) {
     const noBackup = meta?.backup_limit !== null && meta?.backup_limit !== undefined && meta.backup_limit <= 0;
     const confirmMessage = selected
@@ -222,6 +224,48 @@ function useInstallFlow(
         : '';
     const install = useInstallSoftware(uuid);
     const [confirming, setConfirming] = useState(false);
+    const [waiting, setWaiting] = useState(false);
+    const waitingSince = useRef<string | null>(null);
+    const callbacks = useRef({ onInstalled, onPoll });
+
+    callbacks.current = { onInstalled, onPoll };
+
+    // Install runs as a queued job; poll status until done/error so the
+    // result toast reflects the real swap, not just the queue acceptance.
+    useEffect(() => {
+        if (!waiting) {
+            return;
+        }
+
+        const timer = setInterval(() => callbacks.current.onPoll(), 3000);
+
+        return () => clearInterval(timer);
+    }, [waiting]);
+
+    useEffect(() => {
+        if (!waiting) {
+            return;
+        }
+
+        const status = meta?.install_status;
+
+        if (!status || (waitingSince.current && status.updated_at && status.updated_at < waitingSince.current)) {
+            return;
+        }
+
+        if (status.state === 'done') {
+            setWaiting(false);
+            toast.success(status.message ?? 'Installed. Restart the server to apply.');
+            if (status.warning) {
+                toast.warning(status.warning);
+            }
+
+            callbacks.current.onInstalled();
+        } else if (status.state === 'error') {
+            setWaiting(false);
+            toast.error(`Install failed: ${status.message ?? 'unknown error'}`);
+        }
+    }, [waiting, meta?.install_status]);
 
     const doInstall = () => {
         if (!selected || !version) {
@@ -246,16 +290,11 @@ function useInstallFlow(
         install.mutate(
             { software: selected.id, version, build: build || undefined, backup: true, confirm: true },
             {
-                onSuccess: (result) => {
+                onSuccess: () => {
                     setConfirming(false);
-                    toast.success(
-                        `${name} ${version} installed as ${String(result.jar)}. Restart the server to apply.`
-                    );
-                    if (result.warning) {
-                        toast.warning(result.warning);
-                    }
-
-                    onInstalled();
+                    waitingSince.current = new Date().toISOString();
+                    setWaiting(true);
+                    callbacks.current.onPoll();
                 },
                 onError: (error) => {
                     setConfirming(false);
@@ -270,7 +309,7 @@ function useInstallFlow(
         setConfirming,
         doInstall,
         confirmInstall,
-        installing: install.isPending,
+        installing: install.isPending || waiting,
         noBackup,
         confirmMessage,
     };
@@ -361,7 +400,15 @@ export default function VersionsPage() {
     const builds = useSoftwareBuilds(uuid, selected?.id ?? null, version || null);
 
     const { confirming, setConfirming, doInstall, confirmInstall, installing, noBackup, confirmMessage } =
-        useInstallFlow(uuid, selected, version, build, software.data?.meta, () => setSelected(null));
+        useInstallFlow(
+            uuid,
+            selected,
+            version,
+            build,
+            software.data?.meta,
+            () => setSelected(null),
+            () => void software.refetch()
+        );
 
     return (
         <MinecraftPage label='Minecraft versions' title='Versions' icon={Layers}>

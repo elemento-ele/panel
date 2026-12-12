@@ -15,11 +15,13 @@ use Pterodactyl\Facades\Activity;
 use Pterodactyl\Http\Controllers\Api\Client\ClientApiController;
 use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftInstallRequest;
 use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftReadRequest;
+use Pterodactyl\Jobs\InstallMinecraftSoftwareJob;
 use Pterodactyl\Models\Server;
 use Pterodactyl\Services\Minecraft\CatalogInstaller;
 use Pterodactyl\Services\Minecraft\MinecraftInstaller;
 use Pterodactyl\Services\Minecraft\ModrinthClient;
 use Pterodactyl\Services\Minecraft\SoftwareCatalog;
+use Pterodactyl\Services\Minecraft\SoftwareInstallStatus;
 use Pterodactyl\Services\Minecraft\SubdomainService;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -55,6 +57,7 @@ class MinecraftController extends ClientApiController
                 'current_software' => $recorded['software'] ?? null,
                 'current_version' => $recorded['version'] ?? null,
                 'backup_limit' => (int) ($server->backup_limit ?? 0),
+                'install_status' => SoftwareInstallStatus::get($server),
             ],
         ]);
     }
@@ -95,26 +98,16 @@ class MinecraftController extends ClientApiController
             throw new HttpException(422, $software.' '.$version.' needs Java '.$resolved['java_min'].', but this server image is Java '.$imageJava.'. Change the Docker image in Startup first.');
         }
 
-        // Verify the published checksum before replacing the live jar.
-        $this->installer->verifyDownload($resolved['url'], $resolved['checksum'] ?? null);
-
-        $backup = $request->boolean('backup', true)
-            ? $this->installer->backup($server, $software.' '.$version.' install')
-            : null;
-
-        // Pull beside the live jar first, then swap, so a failed download
-        // never leaves the server without a jar.
-        $staging = '.hostimet-'.$jar;
-        $this->installer->pullFile($server, $resolved['url'], '/', $staging);
-        $this->installer->renameFiles($server, '/', [['from' => $staging, 'to' => $jar]]);
-        $this->installer->recordSoftware($server, $software, $version, $resolved['build'] ?? null);
-        $this->installer->setVariable($server, 'SERVER_JARFILE', $jar);
-        if (($resolved['game_version'] ?? null) !== null) {
-            $this->installer->setVariable($server, 'MINECRAFT_VERSION', (string) $resolved['game_version']);
-        }
-
-        Activity::event('server:minecraft.version-install')->subject($server)
-            ->property(['software' => $software, 'version' => $version, 'build' => $resolved['build'] ?? null])->log();
+        // Queue the long part (checksum download, backup, Wings pull, swap):
+        // holding this request open let proxy/FPM timeouts kill it after the
+        // jar was staged but before the swap. UI polls install_status.
+        SoftwareInstallStatus::put($server, [
+            'state' => 'queued',
+            'software' => $software,
+            'version' => $version,
+            'message' => 'Install queued…',
+        ]);
+        InstallMinecraftSoftwareJob::dispatch($server, $software, $version, $resolved, $jar, $request->boolean('backup', true));
 
         return new JsonResponse([
             'data' => [
@@ -122,13 +115,12 @@ class MinecraftController extends ClientApiController
                 'version' => $version,
                 'build' => $resolved['build'] ?? null,
                 'jar' => $jar,
-                'backup' => $backup,
-                'warning' => $request->boolean('backup', true) && $backup === null
-                    ? 'Installed without a backup: the backup could not be started (backup limit is '.(int) ($server->backup_limit ?? 0).').'
-                    : null,
+                'backup' => null,
+                'warning' => null,
                 'proxy' => $resolved['proxy'] ?? false,
+                'state' => 'queued',
             ],
-        ]);
+        ], 202);
     }
 
     /** Modrinth search for plugins / mods / modpacks. */
