@@ -12,7 +12,7 @@ import { useUploadFiles } from '@/api/server/files/queries';
 import Spinner from '@/components/elements/Spinner';
 import { InfoStrip, darkButton, glassCard, orangeButton } from '@/components/elements/Hostimet';
 import { cn } from '@/lib/cn';
-import { MinecraftPage } from './MinecraftShell';
+import { ConfirmDialog, MinecraftPage } from './MinecraftShell';
 
 const inputClass =
     'min-w-0 flex-1 rounded-xl border border-border bg-input px-3 py-2.5 text-sm text-foreground outline-none backdrop-blur-md placeholder:text-muted-foreground focus:border-primary/60';
@@ -61,28 +61,16 @@ export default function WorldsPage() {
     const uuid = useCurrentServerUuid() ?? '';
     const [tab, setTab] = useState<'install' | 'installed'>('install');
     const [url, setUrl] = useState('');
+    const [pending, setPending] = useState<(() => void) | null>(null);
     const fileInput = useRef<HTMLInputElement>(null);
     const installed = useInstalled(uuid, 'world', tab === 'installed');
     const installUrl = useInstallWorldUrl(uuid);
     const installFile = useInstallWorldFile(uuid);
     const upload = useUploadFiles();
 
-    const confirmInstall = () =>
-        window.confirm(
-            'Install this world? Your current world folder will be moved aside (kept as a backup folder) and a panel backup will be started first.'
-        );
-
-    const installFromUrl = () => {
-        if (!url.startsWith('https://')) {
-            toast.error('World URL must start with https:// and point to a .zip file.');
-
-            return;
-        }
-
-        if (!confirmInstall()) {
-            return;
-        }
-
+    const runInstallFromUrl = () => {
+        setPending(null);
+        toast.info('Installing world from URL…');
         installUrl.mutate(
             { url, backup: true, confirm: true },
             {
@@ -91,21 +79,24 @@ export default function WorldsPage() {
                     setUrl('');
                     setTab('installed');
                 },
+                onError: (error) => toast.error(`World install failed: ${error.message}`),
             }
         );
     };
 
-    const installFromFile = (file: File) => {
-        if (!file.name.toLowerCase().endsWith('.zip')) {
-            toast.error('Choose a .zip file containing the world (with level.dat inside).');
+    const installFromUrl = () => {
+        if (!url.startsWith('https://')) {
+            toast.error('World URL must start with https:// and point to a .zip file.');
 
             return;
         }
 
-        if (!confirmInstall()) {
-            return;
-        }
+        setPending(() => runInstallFromUrl);
+    };
 
+    const runInstallFromFile = (file: File) => {
+        setPending(null);
+        toast.info('Uploading and installing world…');
         upload.mutate(
             {
                 uuid,
@@ -134,11 +125,22 @@ export default function WorldsPage() {
                                 );
                                 setTab('installed');
                             },
+                            onError: (error) => toast.error(`World install failed: ${error.message}`),
                         }
                     );
                 },
             }
         );
+    };
+
+    const installFromFile = (file: File) => {
+        if (!file.name.toLowerCase().endsWith('.zip')) {
+            toast.error('Choose a .zip file containing the world (with level.dat inside).');
+
+            return;
+        }
+
+        setPending(() => () => runInstallFromFile(file));
     };
 
     return (
@@ -229,6 +231,16 @@ export default function WorldsPage() {
                     world folder is moved aside, never deleted, and a backup starts first.
                 </span>
             </InfoStrip>
+            {pending && (
+                <ConfirmDialog
+                    title='Install this world?'
+                    message='Your current world folder will be moved aside (kept as a backup folder) and a panel backup will be started first if your backup limit allows it.'
+                    confirmLabel='Install world'
+                    busy={installUrl.isPending || installFile.isPending || upload.isPending}
+                    onConfirm={() => pending()}
+                    onCancel={() => setPending(null)}
+                />
+            )}
         </MinecraftPage>
     );
 }

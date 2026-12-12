@@ -52,7 +52,7 @@ interface HostimetHeadingProps {
 export function HostimetHeading({ label, title, icon, state: stateProp, actions, description }: HostimetHeadingProps) {
     const contextState = useContext(HostimetServerStateContext);
     const state = stateProp === undefined ? contextState : stateProp;
-    const pillLabels = { running: 'Online', offline: 'Offline', starting: 'starting', stopping: 'stopping' };
+    const pillLabels = { running: 'Online', offline: 'Offline', starting: 'Starting', stopping: 'Stopping' };
     const pillLabel = state ? pillLabels[state] : '';
 
     return (
