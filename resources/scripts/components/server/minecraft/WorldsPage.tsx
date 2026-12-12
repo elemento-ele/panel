@@ -222,7 +222,9 @@ export default function WorldsPage() {
                 </div>
             )}
 
-            {tab === 'installed' && <InstalledWorlds loading={installed.isLoading} worlds={installed.data ?? []} />}
+            {tab === 'installed' && (
+                <InstalledWorlds loading={installed.isLoading} worlds={installed.data?.items ?? []} />
+            )}
 
             <InfoStrip>
                 <Info className='size-5 shrink-0 text-primary' aria-hidden />

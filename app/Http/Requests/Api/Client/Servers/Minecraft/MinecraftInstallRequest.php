@@ -30,7 +30,7 @@ class MinecraftInstallRequest extends ClientApiRequest
             'software' => ['sometimes', 'string', 'max:40'],
             'version' => ['sometimes', 'string', 'max:60'],
             'build' => ['sometimes', 'nullable', 'string', 'max:60'],
-            'type' => ['sometimes', 'string', 'in:plugin,mod,modpack'],
+            'type' => ['sometimes', 'string', 'in:plugin,mod,modpack,datapack,resourcepack,world'],
             'project_id' => ['sometimes', 'string', 'max:80'],
             'version_id' => ['sometimes', 'string', 'max:80'],
             'loader' => ['sometimes', 'nullable', 'string', 'max:40'],
@@ -40,6 +40,7 @@ class MinecraftInstallRequest extends ClientApiRequest
             'name' => ['sometimes', 'nullable', 'string', 'max:80'],
             'backup' => ['sometimes', 'boolean'],
             'confirm' => ['sometimes', 'boolean'],
+            'require_resource_pack' => ['sometimes', 'nullable', 'boolean'],
         ];
     }
 }

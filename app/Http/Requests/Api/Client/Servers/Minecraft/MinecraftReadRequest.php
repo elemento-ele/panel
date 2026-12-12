@@ -22,7 +22,7 @@ class MinecraftReadRequest extends ClientApiRequest
     public function rules(): array
     {
         return [
-            'type' => ['sometimes', 'string', 'in:plugin,mod,modpack'],
+            'type' => ['sometimes', 'string', 'in:plugin,mod,modpack,datapack,resourcepack,world'],
             'query' => ['sometimes', 'nullable', 'string', 'max:120'],
             'loader' => ['sometimes', 'nullable', 'string', 'max:40'],
             'game_version' => ['sometimes', 'nullable', 'string', 'max:40'],

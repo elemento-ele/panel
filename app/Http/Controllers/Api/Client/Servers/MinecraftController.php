@@ -29,6 +29,7 @@ use Pterodactyl\Services\Minecraft\CatalogInstaller;
 use Pterodactyl\Services\Minecraft\JavaImages;
 use Pterodactyl\Services\Minecraft\MinecraftInstaller;
 use Pterodactyl\Services\Minecraft\ModrinthClient;
+use Pterodactyl\Services\Minecraft\ModrinthInstallTracker;
 use Pterodactyl\Services\Minecraft\ServerIcon;
 use Pterodactyl\Services\Minecraft\ServerProperties;
 use Pterodactyl\Services\Minecraft\SoftwareCatalog;
@@ -51,6 +52,7 @@ class MinecraftController extends ClientApiController
         private CatalogInstaller $catalog,
         private MinecraftInstaller $installer,
         private SubdomainService $subdomains,
+        private ModrinthInstallTracker $tracker,
         private UpdatesServerDockerImage $dockerImage,
     ) {}
 
@@ -138,7 +140,7 @@ class MinecraftController extends ClientApiController
     /** Modrinth search for plugins / mods / modpacks. */
     #[Endpoint('Search Modrinth catalog', 'Searches the live Modrinth catalog for plugins, mods or modpacks.')]
     #[ScribeResponse(['data' => [['project_id' => 'Vebnzrzj', 'slug' => 'luckperms', 'title' => 'LuckPerms', 'description' => 'Permissions', 'author' => 'Luck', 'icon_url' => null, 'downloads' => 100, 'follows' => 10, 'date_modified' => '2026-01-01', 'environment' => ['server_only']]], 'meta' => ['total_hits' => 1, 'offset' => 0, 'limit' => 20]], status: 200)]
-    #[QueryParam('type', 'string', 'plugin, mod or modpack.', required: false, example: 'plugin')]
+    #[QueryParam('type', 'string', 'plugin, mod, modpack, datapack or resourcepack.', required: false, example: 'plugin')]
     #[QueryParam('query', 'string', 'Search text.', required: false, example: 'luckperms', nullable: true)]
     #[QueryParam('loader', 'string', 'Server loader, e.g. paper or fabric.', required: false, example: 'paper', nullable: true)]
     #[QueryParam('game_version', 'string', 'Minecraft version.', required: false, example: '1.21.4', nullable: true)]
@@ -176,19 +178,26 @@ class MinecraftController extends ClientApiController
     /** Installable versions of one Modrinth project. */
     #[Endpoint('List Modrinth project versions', 'Lists installable versions of one Modrinth project for the loader and game version.')]
     #[ScribeResponse(['data' => [['id' => 'abc', 'name' => 'v1', 'version_number' => '1.0', 'version_type' => 'release', 'date_published' => '2026-01-01', 'game_versions' => ['1.21.4'], 'loaders' => ['paper'], 'environment' => 'server_only', 'server_safe' => true, 'filename' => 'plugin.jar', 'size' => 123]]], status: 200)]
-    #[QueryParam('type', 'string', 'plugin, mod or modpack.', required: false, example: 'plugin')]
+    #[QueryParam('type', 'string', 'plugin, mod, modpack, datapack or resourcepack.', required: false, example: 'plugin')]
     #[QueryParam('loader', 'string', 'Server loader.', required: false, example: 'paper', nullable: true)]
     #[QueryParam('game_version', 'string', 'Minecraft version.', required: false, example: '1.21.4', nullable: true)]
     #[UrlParam('project', 'string', 'Modrinth project id or slug.', example: 'luckperms')]
     public function catalogVersions(MinecraftReadRequest $request, Server $server, string $project): JsonResponse
     {
         $type = $request->string('type', 'plugin')->toString();
-        $loaders = $this->loadersFor($type, $request->input('loader'));
+        $loaders = $this->versionLoadersFor($type, $request->input('loader'));
         $gameVersion = $request->input('game_version') ?: $this->installer->variable($server, 'MINECRAFT_VERSION');
-        $extension = $type === 'modpack' ? 'mrpack' : 'jar';
+        $extension = ModrinthClient::extensionFor($type);
+
+        $candidates = $this->modrinth->versions($project, $loaders, $type === 'modpack' ? null : $gameVersion);
+        if ($candidates === [] && in_array($type, ['datapack', 'resourcepack'], true)) {
+            // Pseudo-loader naming varies for packs; retry unfiltered rather
+            // than showing an empty list for a project that has versions.
+            $candidates = $this->modrinth->versions($project, [], $gameVersion);
+        }
 
         $versions = [];
-        foreach ($this->modrinth->versions($project, $type === 'modpack' ? [] : $loaders, $type === 'modpack' ? null : $gameVersion) as $version) {
+        foreach ($candidates as $version) {
             $file = ModrinthClient::primaryFile($version, $extension);
             if ($file === null) {
                 continue;
@@ -202,7 +211,7 @@ class MinecraftController extends ClientApiController
                 'game_versions' => $version['game_versions'] ?? [],
                 'loaders' => $version['loaders'] ?? [],
                 'environment' => $version['environment'] ?? 'unknown',
-                'server_safe' => ModrinthClient::serverSafe($version),
+                'server_safe' => ModrinthClient::installable($type, $version),
                 'filename' => $file['filename'] ?? null,
                 'size' => $file['size'] ?? null,
             ];
@@ -213,7 +222,7 @@ class MinecraftController extends ClientApiController
 
     /** Install a plugin/mod jar (with required deps) or a whole modpack. */
     #[Endpoint('Install Modrinth project', 'Installs a plugin or mod jar with required dependencies, or a whole modpack, onto Wings.')]
-    #[ScribeResponse(['data' => ['installed' => ['plugin.jar'], 'installed_files' => 1, 'skipped_files' => 0, 'overrides' => 0, 'backup' => null, 'directory' => '/plugins', 'dependencies' => ['minecraft' => '1.21.4'], 'warnings' => ['Match the loader before starting.']]], status: 200)]
+    #[ScribeResponse(['data' => ['installed' => ['plugin.jar'], 'installed_files' => 1, 'skipped_files' => 0, 'overrides' => 0, 'backup' => null, 'directory' => '/plugins', 'dependencies' => ['minecraft' => '1.21.4'], 'warnings' => ['Match the loader before starting.'], 'url' => 'https://cdn.modrinth.com/pack.zip', 'sha1' => 'abc', 'require' => false, 'updated_from' => '1.0', 'updated_to' => '1.1']], status: 200)]
     public function catalogInstall(MinecraftInstallRequest $request, Server $server): JsonResponse
     {
         $type = $request->string('type')->toString();
@@ -223,6 +232,20 @@ class MinecraftController extends ClientApiController
         if ($type === 'modpack') {
             throw_unless($request->boolean('confirm'), HttpException::class, 422, 'Confirm first: a modpack replaces your mods folder.');
             $result = $this->catalog->installModpack($server, $versionId, $request->boolean('backup', true));
+        } elseif ($type === 'datapack') {
+            $result = $this->catalog->installDatapack(
+                $server,
+                $versionId,
+                $request->input('game_version') ?: $this->installer->variable($server, 'MINECRAFT_VERSION'),
+                $request->boolean('backup', false),
+            );
+        } elseif ($type === 'resourcepack') {
+            $result = $this->catalog->installResourcePack(
+                $server,
+                $versionId,
+                $request->input('game_version') ?: $this->installer->variable($server, 'MINECRAFT_VERSION'),
+                $request->has('require_resource_pack') ? $request->boolean('require_resource_pack') : null,
+            );
         } else {
             $result = $this->catalog->installJar(
                 $server,
@@ -242,8 +265,8 @@ class MinecraftController extends ClientApiController
 
     /** Real installed jars / worlds from Wings listings. */
     #[Endpoint('List installed Minecraft files', 'Lists installed plugin or mod jars, or world folders, from the real Wings directory listing.')]
-    #[ScribeResponse(['data' => [['name' => 'plugin.jar', 'size' => 123, 'modified_at' => '2026-01-01']]], status: 200)]
-    #[QueryParam('type', 'string', 'plugin, mod or world.', required: false, example: 'plugin')]
+    #[ScribeResponse(['data' => [['name' => 'plugin.jar', 'size' => 123, 'modified_at' => '2026-01-01', 'tracked' => true, 'tracking_id' => 1, 'project_id' => 'abc', 'project_title' => null, 'version_id' => 'v1', 'version_number' => '1.0', 'loader' => 'paper', 'game_version' => '1.21.4']], 'meta' => ['directory' => '/plugins']], status: 200)]
+    #[QueryParam('type', 'string', 'plugin, mod, datapack or world.', required: false, example: 'plugin')]
     public function installed(MinecraftReadRequest $request, Server $server): JsonResponse
     {
         $type = $request->string('type', 'plugin')->toString();
@@ -266,9 +289,29 @@ class MinecraftController extends ClientApiController
             return new JsonResponse(['data' => $worlds]);
         }
 
+        if ($type === 'datapack') {
+            $directory = $this->catalog->datapackDirectory($server);
+            $packs = [];
+            foreach ($this->installer->listDirectory($server, $directory) as $file) {
+                $name = (string) ($file['name'] ?? '');
+                if (($file['file'] ?? true) && str_ends_with(mb_strtolower($name), '.zip')) {
+                    $packs[] = ['name' => $name, 'size' => $file['size'] ?? null, 'modified_at' => $file['modified'] ?? null];
+                }
+            }
+            usort($packs, fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
+
+            return new JsonResponse([
+                'data' => $this->tracker->mergeInstalled($server, 'datapack', $packs),
+                'meta' => ['directory' => $directory],
+            ]);
+        }
+
         $directory = $type === 'mod' ? '/mods' : '/plugins';
 
-        return new JsonResponse(['data' => $this->installer->installedJars($server, $directory)]);
+        return new JsonResponse([
+            'data' => $this->tracker->mergeInstalled($server, $type, $this->installer->installedJars($server, $directory)),
+            'meta' => ['directory' => $directory],
+        ]);
     }
 
     /** Delete one installed jar (plugins/mods). */
@@ -277,12 +320,80 @@ class MinecraftController extends ClientApiController
     public function installedDelete(MinecraftInstallRequest $request, Server $server): JsonResponse
     {
         $type = $request->string('type')->toString();
-        throw_unless(in_array($type, ['plugin', 'mod'], true), HttpException::class, 422, 'Only plugin/mod jars can be deleted here.');
+        throw_unless(in_array($type, ['plugin', 'mod', 'datapack'], true), HttpException::class, 422, 'Only plugin/mod jars and datapacks can be deleted here.');
         $filename = MinecraftInstaller::safeFilename($request->string('filename')->toString());
-        $this->installer->deleteFiles($server, $type === 'mod' ? '/mods' : '/plugins', [$filename]);
+        $directory = match ($type) {
+            'mod' => '/mods',
+            'datapack' => $this->catalog->datapackDirectory($server),
+            default => '/plugins',
+        };
+        $this->installer->deleteFiles($server, $directory, [$filename]);
+        $this->tracker->forget($server, $type, $filename);
 
         Activity::event('server:minecraft.'.$type.'-delete')->subject($server)
             ->property(['filename' => $filename])->log();
+
+        return new JsonResponse([], 204);
+    }
+
+    /** Update check for tracked installs of one type (real Modrinth compare). */
+    #[Endpoint('Check Minecraft install updates', 'Compares tracked Modrinth installs against the latest compatible Modrinth version. Untracked files have unknown versions and are not checked.')]
+    #[ScribeResponse(['data' => [['tracking_id' => 1, 'filename' => 'plugin.jar', 'project_id' => 'abc', 'current_version_id' => 'v1', 'current_version_number' => '1.0', 'update_available' => true, 'latest_version_id' => 'v2', 'latest_version_number' => '1.1']]], status: 200)]
+    #[QueryParam('type', 'string', 'plugin, mod, modpack, datapack or resourcepack.', required: false, example: 'plugin')]
+    #[QueryParam('loader', 'string', 'Server loader.', required: false, example: 'paper', nullable: true)]
+    #[QueryParam('game_version', 'string', 'Minecraft version.', required: false, example: '1.21.4', nullable: true)]
+    public function installedUpdates(MinecraftReadRequest $request, Server $server): JsonResponse
+    {
+        $type = $request->string('type', 'plugin')->toString();
+
+        return new JsonResponse(['data' => $this->catalog->checkUpdates(
+            $server,
+            $type,
+            $request->input('loader'),
+            $request->input('game_version') ?: $this->installer->variable($server, 'MINECRAFT_VERSION'),
+        )]);
+    }
+
+    /** One-click update of a tracked install (backup, verified swap, rollback). */
+    #[Endpoint('Update tracked Minecraft install', 'Updates a tracked Modrinth install to its latest compatible version with checksum verification, backup and rollback on failure.')]
+    #[ScribeResponse(['data' => ['installed' => ['plugin-1.1.jar'], 'backup' => null, 'directory' => '/plugins', 'updated_from' => '1.0', 'updated_to' => '1.1']], status: 200)]
+    public function installedUpdate(MinecraftInstallRequest $request, Server $server): JsonResponse
+    {
+        $type = $request->string('type')->toString();
+        $filename = MinecraftInstaller::safeFilename($request->string('filename')->toString());
+        throw_if($type === '', HttpException::class, 422, 'Choose what to update first.');
+
+        $result = $this->catalog->updateTracked(
+            $server,
+            $type,
+            $filename,
+            $request->input('loader'),
+            $request->input('game_version') ?: $this->installer->variable($server, 'MINECRAFT_VERSION'),
+            $request->boolean('backup', true),
+        );
+
+        Activity::event('server:minecraft.'.$type.'-update')->subject($server)
+            ->property(['filename' => $filename, 'updated_to' => $result['updated_to'] ?? null])->log();
+
+        return new JsonResponse(['data' => $result]);
+    }
+
+    /** Current server resource pack from server.properties + tracking. */
+    #[Endpoint('Get Minecraft resource pack', 'Returns the resource-pack URL, sha1 and require flag from server.properties, plus tracking when installed through the panel.')]
+    #[ScribeResponse(['data' => ['exists' => true, 'url' => 'https://cdn.modrinth.com/pack.zip', 'sha1' => 'abc', 'require' => false, 'tracked' => true, 'project_id' => 'abc', 'project_title' => null, 'version_id' => 'v1', 'version_number' => '1.0', 'filename' => 'pack.zip']], status: 200)]
+    public function resourcePackIndex(MinecraftReadRequest $request, Server $server): JsonResponse
+    {
+        return new JsonResponse(['data' => $this->catalog->resourcePackState($server)]);
+    }
+
+    /** Clear the server resource pack (removes URL + sha1, drops tracking). */
+    #[Endpoint('Clear Minecraft resource pack', 'Removes resource-pack and resource-pack-sha1 from server.properties and deletes tracking. Restart to apply.')]
+    #[ScribeResponse(status: 204, description: 'Cleared.')]
+    public function resourcePackDelete(MinecraftInstallRequest $request, Server $server): JsonResponse
+    {
+        $this->catalog->clearResourcePack($server);
+
+        Activity::event('server:minecraft.resourcepack-clear')->subject($server)->log();
 
         return new JsonResponse([], 204);
     }
@@ -488,12 +599,18 @@ class MinecraftController extends ClientApiController
     /** @return list<string> */
     private function loadersFor(string $type, mixed $loader): array
     {
-        if (! is_string($loader) || $loader === '') {
+        // Search facets: datapack/resourcepack/modpack have no loader facet
+        // (their pseudo-loaders are version-level, not search categories).
+        if (in_array($type, ['datapack', 'resourcepack', 'modpack'], true)) {
             return [];
         }
 
-        return $type === 'plugin'
-            ? (ModrinthClient::PLUGIN_LOADERS[$loader] ?? [$loader])
-            : (ModrinthClient::MOD_LOADERS[$loader] ?? [$loader]);
+        return ModrinthClient::compatibleLoaders($type, is_string($loader) ? $loader : null);
+    }
+
+    /** @return list<string> */
+    private function versionLoadersFor(string $type, mixed $loader): array
+    {
+        return ModrinthClient::compatibleLoaders($type, is_string($loader) ? $loader : null);
     }
 }

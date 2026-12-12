@@ -84,6 +84,47 @@ class ModrinthClient
             : null;
     }
 
+    /**
+     * Modrinth loader slugs compatible with a catalog type + server loader.
+     * Datapack/resource-pack versions declare the pseudo-loaders "datapack"
+     * and "minecraft" respectively.
+     *
+     * @return list<string>
+     */
+    public static function compatibleLoaders(string $type, ?string $loader): array
+    {
+        return match ($type) {
+            'datapack' => ['datapack'],
+            'resourcepack' => ['minecraft'],
+            'modpack' => [],
+            'plugin' => $loader === null || $loader === '' ? [] : (self::PLUGIN_LOADERS[$loader] ?? [$loader]),
+            default => $loader === null || $loader === '' ? [] : (self::MOD_LOADERS[$loader] ?? [$loader]),
+        };
+    }
+
+    /** File extension of a type's primary downloadable file. */
+    public static function extensionFor(string $type): string
+    {
+        return match ($type) {
+            'modpack' => 'mrpack',
+            'datapack', 'resourcepack' => 'zip',
+            default => 'jar',
+        };
+    }
+
+    /**
+     * Whether a version may be installed for this type. Resource packs are
+     * client files by design (clients download them on join) and datapacks
+     * run inside the world, so the client-only guard only applies to
+     * plugins/mods/modpacks.
+     *
+     * @param  array<string, mixed>  $version
+     */
+    public static function installable(string $type, array $version): bool
+    {
+        return in_array($type, ['datapack', 'resourcepack'], true) || self::serverSafe($version);
+    }
+
     /** Environments that must never be installed on a dedicated server. */
     public static function serverSafe(array $version): bool
     {
@@ -96,7 +137,10 @@ class ModrinthClient
      */
     public function search(string $type, string $query, array $loaders, ?string $gameVersion, int $offset = 0, int $limit = 20): array
     {
-        $facets = [['project_type:'.$type]];
+        // A datapack is never a project's primary type on Modrinth (primary
+        // types are mod/modpack/resourcepack/shader), so it must be matched
+        // through all_project_types or the search silently returns nothing.
+        $facets = [[($type === 'datapack' ? 'all_project_types:' : 'project_type:').$type]];
         if ($loaders !== []) {
             $facets[] = array_map(fn (string $loader): string => 'categories:'.$loader, $loaders);
         }

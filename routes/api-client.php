@@ -191,6 +191,11 @@ Route::group([
             ->post('/catalog/install', [MinecraftController::class, 'catalogInstall']);
         Route::get('/installed', [MinecraftController::class, 'installed']);
         Route::delete('/installed', [MinecraftController::class, 'installedDelete']);
+        Route::get('/installed/updates', [MinecraftController::class, 'installedUpdates']);
+        Route::middleware([ResourceLimit::FilePull->middleware()])
+            ->post('/installed/update', [MinecraftController::class, 'installedUpdate']);
+        Route::get('/resourcepack', [MinecraftController::class, 'resourcePackIndex']);
+        Route::delete('/resourcepack', [MinecraftController::class, 'resourcePackDelete']);
         Route::middleware([ResourceLimit::FilePull->middleware()])
             ->post('/worlds/install-url', [MinecraftController::class, 'worldInstallUrl']);
         Route::post('/worlds/install-file', [MinecraftController::class, 'worldInstallFile']);
