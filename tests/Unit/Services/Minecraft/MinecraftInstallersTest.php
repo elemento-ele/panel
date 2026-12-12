@@ -314,3 +314,49 @@ test('jar checksum verification rejects a corrupted download', function (): void
         ['algo' => 'sha256', 'hash' => hash('sha256', 'the-real-jar')]
     ))->toThrow(HttpException::class, 'sha256 check');
 });
+
+test('modrinth search drops non-concrete game versions like latest', function (): void {
+    // Regression: egg MINECRAFT_VERSION=latest sent versions:latest facet,
+    // which matches nothing on Modrinth and emptied every catalog.
+    Http::fake([
+        'api.modrinth.com/*' => Http::response([
+            'hits' => [['project_id' => 'a', 'title' => 'Chunky']],
+            'total_hits' => 8,
+            'offset' => 0,
+            'limit' => 20,
+        ]),
+    ]);
+
+    $result = (new ModrinthClient)->search('plugin', 'Chunky', ['paper', 'spigot', 'bukkit'], 'latest');
+
+    expect($result['total_hits'])->toBe(8);
+    Http::assertSent(function (Request $request): bool {
+        $facets = json_decode((string) $request['facets'], true);
+
+        return $facets === [['project_type:plugin'], ['categories:paper', 'categories:spigot', 'categories:bukkit']];
+    });
+});
+
+test('modrinth versions drops non-concrete game versions', function (): void {
+    Http::fake(['api.modrinth.com/*' => Http::response([])]);
+
+    (new ModrinthClient)->versions('chunky', ['paper'], 'latest');
+
+    Http::assertSent(fn (Request $request): bool => ! isset($request['game_versions']));
+});
+
+test('concrete game version filter keeps real versions only', function (): void {
+    expect(ModrinthClient::concreteGameVersion('1.21.4'))->toBe('1.21.4')
+        ->and(ModrinthClient::concreteGameVersion('26.3'))->toBe('26.3')
+        ->and(ModrinthClient::concreteGameVersion('24w14a'))->toBe('24w14a')
+        ->and(ModrinthClient::concreteGameVersion('latest'))->toBeNull()
+        ->and(ModrinthClient::concreteGameVersion(''))->toBeNull()
+        ->and(ModrinthClient::concreteGameVersion(null))->toBeNull();
+});
+
+test('failed install backup returns null instead of pretending', function (): void {
+    $backups = Mockery::mock(InitiatesBackups::class);
+    $backups->shouldReceive('initiate')->once()->andThrow(new \RuntimeException('backup limit reached'));
+
+    expect(installer(['backups' => $backups])->backup(server(), 'paper 26.3 install'))->toBeNull();
+});

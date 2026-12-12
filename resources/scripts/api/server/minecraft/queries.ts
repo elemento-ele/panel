@@ -83,6 +83,7 @@ export const useSoftware = (uuid: string) =>
                 game_version: data.meta?.game_version ?? null,
                 current_software: data.meta?.current_software ?? null,
                 current_version: data.meta?.current_version ?? null,
+                backup_limit: data.meta?.backup_limit ?? null,
             },
         }),
     });
@@ -210,6 +211,7 @@ function useInstallCallbacks() {
 
 interface Callbacks<TData> {
     onSuccess?: (data: TData) => void;
+    onError?: (error: Error) => void;
 }
 
 /** Installs pull real files through Wings, so they get a long timeout. */
@@ -220,10 +222,20 @@ export function useInstallSoftware(uuid: string) {
 
     return {
         isPending: mutation.isPending,
-        mutate: (body: ClientInstallMinecraftServerSoftwareRequest, callbacks?: Callbacks<{ jar: string }>) => {
+        mutate: (
+            body: ClientInstallMinecraftServerSoftwareRequest,
+            callbacks?: Callbacks<{ jar: string; warning: string | null }>
+        ) => {
             mutation.mutate(
                 { path: { server_uuid: uuid }, body, timeout: INSTALL_TIMEOUT },
-                { onSuccess: (data) => callbacks?.onSuccess?.({ jar: data.data?.jar ?? 'server.jar' }) }
+                {
+                    onSuccess: (data) =>
+                        callbacks?.onSuccess?.({
+                            jar: data.data?.jar ?? 'server.jar',
+                            warning: data.data?.warning ?? null,
+                        }),
+                    onError: (error) => callbacks?.onError?.(error),
+                }
             );
         },
     };
@@ -247,6 +259,7 @@ export function useInstallCatalog(uuid: string) {
                             installed_files: data.data?.installed_files ?? 0,
                             warnings: data.data?.warnings ?? [],
                         }),
+                    onError: (error) => callbacks?.onError?.(error),
                 }
             );
         },
@@ -261,7 +274,10 @@ export function useInstallWorldUrl(uuid: string) {
         mutate: (body: ClientInstallMinecraftWorldFromUrlRequest, callbacks?: Callbacks<{ world: string }>) => {
             mutation.mutate(
                 { path: { server_uuid: uuid }, body, timeout: INSTALL_TIMEOUT },
-                { onSuccess: (data) => callbacks?.onSuccess?.({ world: data.data?.world ?? 'world' }) }
+                {
+                    onSuccess: (data) => callbacks?.onSuccess?.({ world: data.data?.world ?? 'world' }),
+                    onError: (error) => callbacks?.onError?.(error),
+                }
             );
         },
     };
@@ -275,7 +291,10 @@ export function useInstallWorldFile(uuid: string) {
         mutate: (body: ClientInstallMinecraftWorldFromFileRequest, callbacks?: Callbacks<{ world: string }>) => {
             mutation.mutate(
                 { path: { server_uuid: uuid }, body, timeout: INSTALL_TIMEOUT },
-                { onSuccess: (data) => callbacks?.onSuccess?.({ world: data.data?.world ?? 'world' }) }
+                {
+                    onSuccess: (data) => callbacks?.onSuccess?.({ world: data.data?.world ?? 'world' }),
+                    onError: (error) => callbacks?.onError?.(error),
+                }
             );
         },
     };

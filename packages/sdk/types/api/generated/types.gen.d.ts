@@ -4207,6 +4207,7 @@ export type ClientListMinecraftServerSoftwareResponseBody = {
         game_version?: string;
         current_software?: string;
         current_version?: string;
+        backup_limit?: number;
     };
 };
 export type ClientListMinecraftSoftwareVersionsResponseBody = {
@@ -4229,6 +4230,7 @@ export type ClientInstallMinecraftServerSoftwareResponseBody = {
         build?: string;
         jar?: string;
         backup?: string | null;
+        warning?: string | null;
         proxy?: boolean;
     };
 };

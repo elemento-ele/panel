@@ -7,6 +7,7 @@ import { relationshipData } from '@/api/relationships';
 import Spinner from '@/components/elements/Spinner';
 import { HostimetHeading, InfoStrip, glassCard, orangeButton } from '@/components/elements/Hostimet';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
+import { ConfirmDialog } from './MinecraftShell';
 import { ip } from '@/lib/formatters';
 
 type SubdomainRecord = { id: string; type: string; name: string; content: string };
@@ -82,6 +83,8 @@ function SubdomainRecords({
     deleting: boolean;
     onDelete: (record: SubdomainRecord) => void;
 }) {
+    const [pendingDelete, setPendingDelete] = useState<SubdomainRecord | null>(null);
+
     return (
         <>
             {loading && (
@@ -111,11 +114,7 @@ function SubdomainRecords({
                                     aria-label={`Delete ${record.name}`}
                                     className='rounded-lg border border-destructive/50 bg-destructive/15 p-2 text-destructive transition-colors hover:bg-destructive/25'
                                     disabled={deleting}
-                                    onClick={() => {
-                                        if (window.confirm(`Delete DNS record ${record.name}?`)) {
-                                            onDelete(record);
-                                        }
-                                    }}
+                                    onClick={() => setPendingDelete(record)}
                                 >
                                     <Trash2 className='size-4' aria-hidden />
                                 </button>
@@ -123,6 +122,19 @@ function SubdomainRecords({
                         </li>
                     ))}
                 </ul>
+            )}
+            {pendingDelete && (
+                <ConfirmDialog
+                    title={`Delete DNS record ${pendingDelete.name}?`}
+                    message='This DNS record will be removed from Cloudflare.'
+                    confirmLabel='Delete'
+                    busy={deleting}
+                    onConfirm={() => {
+                        onDelete(pendingDelete);
+                        setPendingDelete(null);
+                    }}
+                    onCancel={() => setPendingDelete(null)}
+                />
             )}
         </>
     );

@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Info, Search, type LucideIcon } from 'lucide-react';
+import { Info, Search, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useCurrentServer } from '@/api/server/queries';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
-import { HostimetHeading, InfoStrip, darkButton, glassCard } from '@/components/elements/Hostimet';
+import { HostimetHeading, InfoStrip, darkButton, glassCard, orangeButton } from '@/components/elements/Hostimet';
 import { cn } from '@/lib/cn';
 
 /**
@@ -93,5 +93,51 @@ export function BrowseShell({
                 <span>{notice}</span>
             </InfoStrip>
         </>
+    );
+}
+
+/**
+ * In-page install confirmation. window.confirm is silently suppressed in some
+ * browser/iframe contexts (returns false with no dialog), which made Install
+ * clicks look like silent no-ops — never use it for installs.
+ */
+export function ConfirmDialog({
+    title,
+    message,
+    confirmLabel,
+    busy,
+    onConfirm,
+    onCancel,
+}: {
+    title: string;
+    message: string;
+    confirmLabel: string;
+    busy?: boolean;
+    onConfirm: () => void;
+    onCancel: () => void;
+}) {
+    return (
+        <div className='fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4' role='presentation'>
+            <div
+                role='alertdialog'
+                aria-modal='true'
+                aria-label={title}
+                className={cn(glassCard, 'w-full max-w-md bg-popover p-6')}
+            >
+                <p className='flex items-center gap-2.5 font-header text-lg font-bold text-foreground'>
+                    <TriangleAlert className='size-5 shrink-0 text-primary' aria-hidden />
+                    {title}
+                </p>
+                <p className='mt-3 text-sm leading-relaxed text-muted-foreground'>{message}</p>
+                <div className='mt-6 flex justify-end gap-3'>
+                    <button type='button' className={darkButton} disabled={busy} onClick={onCancel}>
+                        Cancel
+                    </button>
+                    <button type='button' className={orangeButton} disabled={busy} onClick={onConfirm}>
+                        {busy ? 'Installing…' : confirmLabel}
+                    </button>
+                </div>
+            </div>
+        </div>
     );
 }

@@ -16,7 +16,7 @@ import { useCurrentServerUuid } from '@/api/server/queries';
 import Spinner from '@/components/elements/Spinner';
 import { InfoStrip, darkButton, glassCard, orangeButton } from '@/components/elements/Hostimet';
 import { cn } from '@/lib/cn';
-import { MinecraftPage } from './MinecraftShell';
+import { ConfirmDialog, MinecraftPage } from './MinecraftShell';
 
 const compact = (value: number) =>
     new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 }).format(value);
@@ -271,6 +271,54 @@ function CatalogResults({
  * Real Modrinth catalog page (Plugins / Mods / Modpacks designs): live search,
  * real versions, installs land on Wings through the panel backend.
  */
+
+function CatalogDialogs({
+    selectedTitle,
+    pendingInstall,
+    pendingDelete,
+    installing,
+    deleting,
+    onInstall,
+    onDelete,
+    onCancelInstall,
+    onCancelDelete,
+}: {
+    selectedTitle: string;
+    pendingInstall: CatalogVersion | null;
+    pendingDelete: InstalledItem | null;
+    installing: boolean;
+    deleting: boolean;
+    onInstall: (version: CatalogVersion) => void;
+    onDelete: (item: InstalledItem) => void;
+    onCancelInstall: () => void;
+    onCancelDelete: () => void;
+}) {
+    return (
+        <>
+            {pendingInstall && (
+                <ConfirmDialog
+                    title={`Install ${selectedTitle} ${pendingInstall.version_number}?`}
+                    message='Your mods folder will be replaced. A backup will be started first if your backup limit allows it.'
+                    confirmLabel='Install modpack'
+                    busy={installing}
+                    onConfirm={() => onInstall(pendingInstall)}
+                    onCancel={onCancelInstall}
+                />
+            )}
+            {pendingDelete && (
+                <ConfirmDialog
+                    title={`Delete ${pendingDelete.name}?`}
+                    message='The jar will be deleted from the server. Restart the server to apply.'
+                    confirmLabel='Delete'
+                    busy={deleting}
+                    onConfirm={() => onDelete(pendingDelete)}
+                    onCancel={onCancelDelete}
+                />
+            )}{' '}
+        </>
+    );
+}
+
 export function CatalogPage({
     type,
     noun,
@@ -297,6 +345,8 @@ export function CatalogPage({
     const [loader, setLoader] = useState(defaultLoader);
     const [gameVersion, setGameVersion] = useState('');
     const [selected, setSelected] = useState<CatalogHit | null>(null);
+    const [pendingInstall, setPendingInstall] = useState<CatalogVersion | null>(null);
+    const [pendingDelete, setPendingDelete] = useState<InstalledItem | null>(null);
 
     const search = useCatalogSearch(uuid, type, submitted, loader, gameVersion, tab === 'browse');
     const versions = useCatalogVersions(uuid, type, selected?.project_id ?? null, loader, gameVersion);
@@ -304,16 +354,8 @@ export function CatalogPage({
     const install = useInstallCatalog(uuid);
     const remove = useDeleteInstalled(uuid);
 
-    const doInstall = (version: CatalogVersion) => {
-        if (
-            type === 'modpack' &&
-            !window.confirm(
-                `Install ${selected?.title ?? 'this modpack'} ${version.version_number}? Your mods folder will be replaced. A backup will be started first.`
-            )
-        ) {
-            return;
-        }
-
+    const runInstall = (version: CatalogVersion) => {
+        toast.info(`Installing ${selected?.title ?? 'project'} ${version.version_number}…`);
         install.mutate(
             {
                 type,
@@ -338,9 +380,24 @@ export function CatalogPage({
                     }
 
                     setSelected(null);
+                    setPendingInstall(null);
+                },
+                onError: (error) => {
+                    setPendingInstall(null);
+                    toast.error(`Install failed: ${error.message}`);
                 },
             }
         );
+    };
+
+    const doInstall = (version: CatalogVersion) => {
+        if (type === 'modpack') {
+            setPendingInstall(version);
+
+            return;
+        }
+
+        runInstall(version);
     };
 
     const hits = search.data?.data ?? [];
@@ -435,14 +492,7 @@ export function CatalogPage({
                         type === 'modpack' ? 'Nothing installed yet in the mods folder.' : 'Nothing installed yet.'
                     }
                     deleting={remove.isPending}
-                    onDelete={(item) => {
-                        if (window.confirm(`Delete ${item.name}? Restart the server to apply.`)) {
-                            remove.mutate(
-                                { type: type === 'modpack' ? 'mod' : type, filename: item.name },
-                                { onSuccess: () => toast.success(`Deleted ${item.name}`) }
-                            );
-                        }
-                    }}
+                    onDelete={(item) => setPendingDelete(item)}
                 />
             )}
 
@@ -450,6 +500,27 @@ export function CatalogPage({
                 <Info className='size-5 shrink-0 text-primary' aria-hidden />
                 <span>{notice}</span>
             </InfoStrip>
+            <CatalogDialogs
+                selectedTitle={selected?.title ?? 'this modpack'}
+                pendingInstall={pendingInstall}
+                pendingDelete={pendingDelete}
+                installing={install.isPending}
+                deleting={remove.isPending}
+                onInstall={runInstall}
+                onDelete={(item) => {
+                    remove.mutate(
+                        { type: type === 'modpack' ? 'mod' : type, filename: item.name },
+                        {
+                            onSuccess: () => {
+                                toast.success(`Deleted ${item.name}`);
+                                setPendingDelete(null);
+                            },
+                        }
+                    );
+                }}
+                onCancelInstall={() => setPendingInstall(null)}
+                onCancelDelete={() => setPendingDelete(null)}
+            />
         </MinecraftPage>
     );
 }

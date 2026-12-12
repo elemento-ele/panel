@@ -42,7 +42,7 @@ class MinecraftController extends ClientApiController
 
     /** Software list with honest availability + the server's current jar. */
     #[Endpoint('List Minecraft server software', 'Lists installable server software with honest availability and the current jar.')]
-    #[ScribeResponse(['data' => [['id' => 'paper', 'name' => 'Paper', 'description' => 'High performance plugins', 'proxy' => false, 'available' => true, 'reason' => null]], 'meta' => ['current_jar' => 'server.jar', 'game_version' => '1.21.4', 'current_software' => 'paper', 'current_version' => '1.21.4']], status: 200)]
+    #[ScribeResponse(['data' => [['id' => 'paper', 'name' => 'Paper', 'description' => 'High performance plugins', 'proxy' => false, 'available' => true, 'reason' => null]], 'meta' => ['current_jar' => 'server.jar', 'game_version' => '1.21.4', 'current_software' => 'paper', 'current_version' => '1.21.4', 'backup_limit' => 5]], status: 200)]
     public function softwareIndex(MinecraftReadRequest $request, Server $server): JsonResponse
     {
         $recorded = $this->installer->recordedSoftware($server);
@@ -54,6 +54,7 @@ class MinecraftController extends ClientApiController
                 'game_version' => $this->installer->variable($server, 'MINECRAFT_VERSION'),
                 'current_software' => $recorded['software'] ?? null,
                 'current_version' => $recorded['version'] ?? null,
+                'backup_limit' => (int) ($server->backup_limit ?? 0),
             ],
         ]);
     }
@@ -77,7 +78,7 @@ class MinecraftController extends ClientApiController
 
     /** Download the chosen jar and install it as the server jar. */
     #[Endpoint('Install Minecraft server software', 'Downloads the chosen jar from the official source and installs it as the server jar after starting a backup.')]
-    #[ScribeResponse(['data' => ['software' => 'paper', 'version' => '1.21.4', 'build' => '232', 'jar' => 'server.jar', 'backup' => null, 'proxy' => false]], status: 200)]
+    #[ScribeResponse(['data' => ['software' => 'paper', 'version' => '1.21.4', 'build' => '232', 'jar' => 'server.jar', 'backup' => null, 'warning' => null, 'proxy' => false]], status: 200)]
     public function softwareInstall(MinecraftInstallRequest $request, Server $server): JsonResponse
     {
         $software = $request->string('software')->toString();
@@ -122,6 +123,9 @@ class MinecraftController extends ClientApiController
                 'build' => $resolved['build'] ?? null,
                 'jar' => $jar,
                 'backup' => $backup,
+                'warning' => $request->boolean('backup', true) && $backup === null
+                    ? 'Installed without a backup: the backup could not be started (backup limit is '.(int) ($server->backup_limit ?? 0).').'
+                    : null,
                 'proxy' => $resolved['proxy'] ?? false,
             ],
         ]);

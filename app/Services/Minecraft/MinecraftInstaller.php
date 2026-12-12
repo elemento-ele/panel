@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Pterodactyl\Services\Minecraft;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Pterodactyl\Contracts\Backups\InitiatesBackups;
 use Pterodactyl\Contracts\Files\CreatesDirectories;
 use Pterodactyl\Contracts\Files\DecompressesFiles;
@@ -74,9 +75,16 @@ class MinecraftInstaller
             $backup = $this->backups->initiate($server, 'Before '.$label.' — '.now()->format('Y-m-d H:i'));
 
             return $backup->name;
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
             // Backup limit reached or Wings refused: the caller decides whether
-            // to continue; we never pretend a backup exists.
+            // to continue; we never pretend a backup exists, and the failure is
+            // logged + surfaced to the user as a warning, never silent.
+            Log::warning('Minecraft install backup could not be started', [
+                'server_id' => $server->id,
+                'label' => $label,
+                'error' => $exception->getMessage(),
+            ]);
+
             return null;
         }
     }

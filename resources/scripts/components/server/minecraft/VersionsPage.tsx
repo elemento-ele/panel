@@ -12,7 +12,7 @@ import { useCurrentServerUuid } from '@/api/server/queries';
 import Spinner from '@/components/elements/Spinner';
 import { InfoStrip, darkButton, glassCard, orangeButton } from '@/components/elements/Hostimet';
 import { cn } from '@/lib/cn';
-import { MinecraftPage } from './MinecraftShell';
+import { ConfirmDialog, MinecraftPage } from './MinecraftShell';
 
 const selectClass =
     'w-full rounded-xl border border-border bg-input px-3 py-2.5 text-sm text-foreground outline-none backdrop-blur-md focus:border-primary/60';
@@ -197,58 +197,112 @@ function CurrentLine({
     );
 }
 
-export default function VersionsPage() {
-    const uuid = useCurrentServerUuid() ?? '';
-    const software = useSoftware(uuid);
-    const [selected, setSelected] = useState<Software | null>(null);
-    const [version, setVersion] = useState('');
-    const [build, setBuild] = useState('');
-    const versions = useSoftwareVersions(uuid, selected?.id ?? null);
-    const builds = useSoftwareBuilds(uuid, selected?.id ?? null, version || null);
-    const install = useInstallSoftware(uuid);
+function installMessage(selected: Software, version: string, build: string, jar: string, noBackup: boolean): string {
+    const backup = noBackup
+        ? 'Your backup limit is 0, so NO backup will be made before replacing the jar.'
+        : 'A backup will be started first.';
+    const proxy = selected.proxy
+        ? ' This is proxy software, not a game server — it will not host a world by itself.'
+        : '';
 
-    const pick = (item: Software) => {
-        setSelected(selected?.id === item.id ? null : item);
-        setVersion('');
-        setBuild('');
-    };
+    return `Install ${selected.name} ${version}${build ? ` build ${build}` : ''}? It replaces your current server jar (${jar}). ${backup}${proxy}`;
+}
+
+function useInstallFlow(
+    uuid: string,
+    selected: Software | null,
+    version: string,
+    build: string,
+    meta: { current_jar: string; backup_limit: number | null } | undefined,
+    onInstalled: () => void
+) {
+    const noBackup = meta?.backup_limit !== null && meta?.backup_limit !== undefined && meta.backup_limit <= 0;
+    const confirmMessage = selected
+        ? installMessage(selected, version, build, meta?.current_jar ?? 'server.jar', noBackup)
+        : '';
+    const install = useInstallSoftware(uuid);
+    const [confirming, setConfirming] = useState(false);
 
     const doInstall = () => {
         if (!selected || !version) {
+            toast.error('Select a version first.');
+
             return;
         }
 
-        const proxyWarning = selected.proxy
-            ? ' This is proxy software, not a game server — it will not host a world by itself.'
-            : '';
+        setConfirming(true);
+    };
 
-        if (
-            !window.confirm(
-                `Install ${selected.name} ${version}${build ? ` build ${build}` : ''}? It replaces your current server jar (${software.data?.meta.current_jar ?? 'server.jar'}). A backup will be started first.${proxyWarning}`
-            )
-        ) {
+    const confirmInstall = () => {
+        if (!selected || !version) {
+            setConfirming(false);
+
             return;
         }
 
+        const name = selected.name;
+
+        toast.info(`Installing ${name} ${version}… downloading the official jar, this can take a minute.`);
         install.mutate(
             { software: selected.id, version, build: build || undefined, backup: true, confirm: true },
             {
                 onSuccess: (result) => {
+                    setConfirming(false);
                     toast.success(
-                        `${selected.name} ${version} installed as ${String(result.jar)}. Restart the server to apply.`
+                        `${name} ${version} installed as ${String(result.jar)}. Restart the server to apply.`
                     );
-                    setSelected(null);
+                    if (result.warning) {
+                        toast.warning(result.warning);
+                    }
+
+                    onInstalled();
+                },
+                onError: (error) => {
+                    setConfirming(false);
+                    toast.error(`Install failed: ${error.message}`);
                 },
             }
         );
     };
 
+    return {
+        confirming,
+        setConfirming,
+        doInstall,
+        confirmInstall,
+        installing: install.isPending,
+        noBackup,
+        confirmMessage,
+    };
+}
+
+function SoftwareGrid({
+    software,
+    selected,
+    versions,
+    builds,
+    version,
+    build,
+    installing,
+    onPick,
+    onVersionChange,
+    onBuildChange,
+    onInstall,
+}: {
+    software: ReturnType<typeof useSoftware>;
+    selected: Software | null;
+    versions: ReturnType<typeof useSoftwareVersions>;
+    builds: ReturnType<typeof useSoftwareBuilds>;
+    version: string;
+    build: string;
+    installing: boolean;
+    onPick: (item: Software) => void;
+    onVersionChange: (value: string) => void;
+    onBuildChange: (value: string) => void;
+    onInstall: () => void;
+}) {
     return (
-        <MinecraftPage label='Minecraft versions' title='Versions' icon={Layers}>
-            <p className='-mt-3 mb-5 text-sm text-muted-foreground'>
-                Choose your server software.
-                {software.data && <CurrentLine meta={software.data.meta} />}
-            </p>
+        <>
             {software.isLoading && (
                 <div className='py-16'>
                     <Spinner centered size='large' />
@@ -266,24 +320,71 @@ export default function VersionsPage() {
                             key={item.id}
                             item={item}
                             selected={selected?.id === item.id}
-                            onPick={() => pick(item)}
+                            onPick={() => onPick(item)}
                             versions={versions.data}
                             versionsLoading={versions.isLoading}
                             versionsError={versions.isError}
                             builds={builds.data}
                             version={version}
                             build={build}
-                            onVersionChange={(value) => {
-                                setVersion(value);
-                                setBuild('');
-                            }}
-                            onBuildChange={setBuild}
-                            installing={install.isPending}
-                            onInstall={doInstall}
+                            onVersionChange={onVersionChange}
+                            onBuildChange={onBuildChange}
+                            installing={installing}
+                            onInstall={onInstall}
                         />
                     ))}
                 </div>
             )}
+        </>
+    );
+}
+
+function useSoftwarePicker() {
+    const [selected, setSelected] = useState<Software | null>(null);
+    const [version, setVersion] = useState('');
+    const [build, setBuild] = useState('');
+
+    const pick = (item: Software) => {
+        setSelected(selected?.id === item.id ? null : item);
+        setVersion('');
+        setBuild('');
+    };
+
+    return { selected, setSelected, version, setVersion, build, setBuild, pick };
+}
+
+export default function VersionsPage() {
+    const uuid = useCurrentServerUuid() ?? '';
+    const software = useSoftware(uuid);
+    const { selected, setSelected, version, setVersion, build, setBuild, pick } = useSoftwarePicker();
+    const versions = useSoftwareVersions(uuid, selected?.id ?? null);
+    const builds = useSoftwareBuilds(uuid, selected?.id ?? null, version || null);
+
+    const { confirming, setConfirming, doInstall, confirmInstall, installing, noBackup, confirmMessage } =
+        useInstallFlow(uuid, selected, version, build, software.data?.meta, () => setSelected(null));
+
+    return (
+        <MinecraftPage label='Minecraft versions' title='Versions' icon={Layers}>
+            <p className='-mt-3 mb-5 text-sm text-muted-foreground'>
+                Choose your server software.
+                {software.data && <CurrentLine meta={software.data.meta} />}
+            </p>
+            <SoftwareGrid
+                software={software}
+                selected={selected}
+                versions={versions}
+                builds={builds}
+                version={version}
+                build={build}
+                installing={installing}
+                onPick={pick}
+                onVersionChange={(value) => {
+                    setVersion(value);
+                    setBuild('');
+                }}
+                onBuildChange={setBuild}
+                onInstall={doInstall}
+            />
             <InfoStrip>
                 <Info className='size-5 shrink-0 text-primary' aria-hidden />
                 <span>
@@ -292,6 +393,16 @@ export default function VersionsPage() {
                     a world by itself.
                 </span>
             </InfoStrip>
+            {confirming && selected && (
+                <ConfirmDialog
+                    title={`Install ${selected.name} ${version}?`}
+                    message={confirmMessage}
+                    confirmLabel={noBackup ? 'Install without backup' : 'Install'}
+                    busy={installing}
+                    onConfirm={confirmInstall}
+                    onCancel={() => setConfirming(false)}
+                />
+            )}
         </MinecraftPage>
     );
 }

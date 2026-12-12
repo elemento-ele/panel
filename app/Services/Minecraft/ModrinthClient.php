@@ -67,6 +67,23 @@ class ModrinthClient
         return $usable[0] ?? null;
     }
 
+    /**
+     * Only concrete Minecraft versions may filter Modrinth. Egg variables often
+     * hold "latest" (or similar), and a versions:latest facet matches nothing,
+     * which silently emptied every catalog — treat those as no filter.
+     */
+    public static function concreteGameVersion(?string $gameVersion): ?string
+    {
+        if ($gameVersion === null) {
+            return null;
+        }
+        $gameVersion = trim($gameVersion);
+
+        return preg_match('/^(\d+\.\d+(\.\d+)?([-.+][0-9A-Za-z.-]+)?|\d{2}w\d{2}[a-z])$/', $gameVersion) === 1
+            ? $gameVersion
+            : null;
+    }
+
     /** Environments that must never be installed on a dedicated server. */
     public static function serverSafe(array $version): bool
     {
@@ -83,7 +100,8 @@ class ModrinthClient
         if ($loaders !== []) {
             $facets[] = array_map(fn (string $loader): string => 'categories:'.$loader, $loaders);
         }
-        if ($gameVersion !== null && $gameVersion !== '') {
+        $gameVersion = self::concreteGameVersion($gameVersion);
+        if ($gameVersion !== null) {
             $facets[] = ['versions:'.$gameVersion];
         }
 
@@ -115,7 +133,8 @@ class ModrinthClient
         if ($loaders !== []) {
             $params['loaders'] = json_encode(array_values($loaders), JSON_THROW_ON_ERROR);
         }
-        if ($gameVersion !== null && $gameVersion !== '') {
+        $gameVersion = self::concreteGameVersion($gameVersion);
+        if ($gameVersion !== null) {
             $params['game_versions'] = json_encode([$gameVersion], JSON_THROW_ON_ERROR);
         }
 
