@@ -27,6 +27,7 @@ class MinecraftReadRequest extends ClientApiRequest
             'loader' => ['sometimes', 'nullable', 'string', 'max:40'],
             'game_version' => ['sometimes', 'nullable', 'string', 'max:40'],
             'offset' => ['sometimes', 'integer', 'min:0', 'max:10000'],
+            'file' => ['sometimes', 'nullable', 'string', 'max:255'],
         ];
     }
 }

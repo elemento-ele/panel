@@ -4638,6 +4638,185 @@ export type ClientSetMinecraftMotdRequest = {
     motd: string;
 };
 
+export type ClientRunMinecraftPlayerActionRequest = {
+    /**
+     * kick, ban, op, deop, whitelist-add or whitelist-remove.
+     */
+    action: string;
+    /**
+     * Player name, 3-16 letters, numbers or underscores.
+     */
+    name: string;
+    /**
+     * The player. Must not be greater than 16 characters.
+     */
+    player?: string | null;
+    /**
+     * The group. Must not be greater than 32 characters.
+     */
+    group?: string | null;
+    /**
+     * The permission. Must not be greater than 128 characters.
+     */
+    permission?: string | null;
+    /**
+     * The value.
+     */
+    value?: boolean | null;
+    /**
+     * Optional kick/ban reason, one line.
+     */
+    reason?: string | null;
+    /**
+     * Must be true; the UI confirms in-page first.
+     */
+    confirm: boolean;
+};
+
+export type ClientChangeMinecraftAccessListRequest = {
+    /**
+     * whitelist, ops, banned-players or banned-ips.
+     */
+    list: string;
+    /**
+     * add or remove.
+     */
+    operation: string;
+    /**
+     * Player name, or IP address for banned-ips.
+     */
+    target: string;
+    /**
+     * Optional ban reason, one line.
+     */
+    reason?: string | null;
+    /**
+     * Must be true; the UI confirms in-page first.
+     */
+    confirm: boolean;
+};
+
+export type ClientInstallMinecraftLuckPermsRequest = {
+    /**
+     * The software. Must not be greater than 40 characters.
+     */
+    software?: string;
+    /**
+     * The version. Must not be greater than 60 characters.
+     */
+    version?: string;
+    /**
+     * The build. Must not be greater than 60 characters.
+     */
+    build?: string | null;
+    /**
+     * The type.
+     */
+    type?: 'plugin' | 'mod' | 'modpack' | 'datapack' | 'resourcepack' | 'world';
+    /**
+     * The project id. Must not be greater than 80 characters.
+     */
+    project_id?: string;
+    /**
+     * The version id. Must not be greater than 80 characters.
+     */
+    version_id?: string;
+    /**
+     * The loader. Must not be greater than 40 characters.
+     */
+    loader?: string | null;
+    /**
+     * The game version. Must not be greater than 40 characters.
+     */
+    game_version?: string | null;
+    /**
+     * The file name. Must not be greater than 255 characters.
+     */
+    filename?: string;
+    /**
+     * The URL. Must be a valid URL. Must not be greater than 2048 characters.
+     */
+    url?: string;
+    /**
+     * The display name. Must not be greater than 80 characters.
+     */
+    name?: string | null;
+    /**
+     * The backup.
+     */
+    backup?: boolean;
+    /**
+     * The confirm.
+     */
+    confirm?: boolean;
+    /**
+     * The folder. Must not be greater than 255 characters.
+     */
+    folder?: string;
+    /**
+     * The backup uuid. Must not be greater than 64 characters.
+     */
+    backup_uuid?: string;
+    /**
+     * The delete current after.
+     */
+    delete_current_after?: boolean;
+    /**
+     * The require resource pack.
+     */
+    require_resource_pack?: boolean | null;
+};
+
+export type ClientRunMinecraftLuckPermsCommandRequest = {
+    /**
+     * group-create, group-delete, group-permission-set, group-permission-unset, user-parent-add, user-parent-remove, user-permission-set, user-permission-unset or list-groups.
+     */
+    action: string;
+    /**
+     * The display name. Must not be greater than 16 characters.
+     */
+    name?: string | null;
+    /**
+     * Player name.
+     */
+    player?: string | null;
+    /**
+     * Group name.
+     */
+    group?: string | null;
+    /**
+     * Permission node, e.g. essentials.fly.
+     */
+    permission?: string | null;
+    /**
+     * Permission value for set actions.
+     */
+    value?: boolean | null;
+    /**
+     * The reason. Must not be greater than 100 characters.
+     */
+    reason?: string | null;
+    /**
+     * Must be true for group-delete; the UI confirms in-page first.
+     */
+    confirm?: boolean;
+};
+
+export type ClientSetMinecraftCrashAutoRestartRequest = {
+    /**
+     * Turn crash auto-restart on or off.
+     */
+    enabled: boolean;
+    /**
+     * Restart cap per rolling hour, 1-20.
+     */
+    max_restarts_per_hour: number;
+    /**
+     * First restart delay in seconds; doubles each attempt. 0-3600.
+     */
+    backoff_seconds: number;
+};
+
 export type ClientRenameServerRequest = {
     /**
      * The display name. Must be at least 1 character. Must not be greater than 191 characters.
@@ -5342,6 +5521,171 @@ export type ClientGetMinecraftMotdResponseBody = {
 export type ClientSetMinecraftMotdResponseBody = {
     data?: {
         motd?: string;
+    };
+};
+
+export type ClientListMinecraftPlayersResponseBody = {
+    data?: {
+        state?: string;
+        online?: boolean;
+        address?: string;
+        players?: {
+            online?: number;
+            max?: number;
+            sample?: Array<{
+                name?: string;
+                id?: string;
+            }>;
+        };
+        version?: string;
+        motd?: string;
+        ping_error?: string | null;
+    };
+};
+
+export type ClientRunMinecraftPlayerActionResponseBody = {
+    data?: {
+        action?: string;
+        name?: string;
+        command?: string;
+    };
+};
+
+export type ClientListMinecraftAccessListsResponseBody = {
+    data?: {
+        state?: string;
+        online?: boolean;
+        online_mode?: boolean;
+        lists?: {
+            whitelist?: {
+                exists?: boolean;
+                entries?: Array<{
+                    name?: string;
+                    uuid?: string;
+                    ip?: string | null;
+                    level?: string | null;
+                    reason?: string | null;
+                    expires?: string | null;
+                    source?: string | null;
+                    created?: string | null;
+                }>;
+            };
+            ops?: {
+                exists?: boolean;
+                entries?: Array<Array<{
+                    name: string;
+                    uuid: string;
+                    ip: string | null;
+                    level: string | null;
+                    reason: string | null;
+                    expires: string | null;
+                    source: string | null;
+                    created: string | null;
+                }>>;
+            };
+            'banned-players'?: {
+                exists?: boolean;
+                entries?: Array<Array<{
+                    name: string;
+                    uuid: string;
+                    ip: string | null;
+                    level: string | null;
+                    reason: string | null;
+                    expires: string | null;
+                    source: string | null;
+                    created: string | null;
+                }>>;
+            };
+            'banned-ips'?: {
+                exists?: boolean;
+                entries?: Array<Array<{
+                    name: string;
+                    uuid: string;
+                    ip: string | null;
+                    level: string | null;
+                    reason: string | null;
+                    expires: string | null;
+                    source: string | null;
+                    created: string | null;
+                }>>;
+            };
+        };
+    };
+};
+
+export type ClientChangeMinecraftAccessListResponseBody = {
+    data?: {
+        list?: string;
+        operation?: string;
+        target?: string;
+        via?: string;
+        command?: string | null;
+    };
+};
+
+export type ClientGetMinecraftLuckPermsStatusResponseBody = {
+    data?: {
+        installed?: boolean;
+        jar?: string;
+        state?: string;
+        online?: boolean;
+    };
+};
+
+export type ClientInstallMinecraftLuckPermsResponseBody = {
+    data?: {
+        installed?: Array<string>;
+        version_number?: string;
+        note?: string;
+        power?: {
+            was_online?: boolean;
+            restarted?: boolean;
+            note?: string;
+        };
+    };
+};
+
+export type ClientRunMinecraftLuckPermsCommandResponseBody = {
+    data?: {
+        action?: string;
+        command?: string;
+        note?: string;
+    };
+};
+
+export type ClientGetMinecraftCrashSettingsAndReportsResponseBody = {
+    data?: {
+        settings?: {
+            enabled?: boolean;
+            max_restarts_per_hour?: number;
+            backoff_seconds?: number;
+            last_state?: string;
+            restart_count?: number;
+            last_crash_at?: string;
+            last_restart_at?: string;
+            pending_restart_at?: string | null;
+        };
+        reports?: Array<{
+            name?: string;
+            size?: number;
+            modified_at?: string;
+        }>;
+        latest_log?: string;
+    };
+};
+
+export type ClientSetMinecraftCrashAutoRestartResponseBody = {
+    data?: {
+        enabled?: boolean;
+        max_restarts_per_hour?: number;
+        backoff_seconds?: number;
+    };
+};
+
+export type ClientGetMinecraftCrashReportResponseBody = {
+    data?: {
+        name?: string;
+        content?: string;
     };
 };
 
@@ -6761,6 +7105,31 @@ export type ClientGetMinecraftJavaVersionServerUuidPathParameter = string;
 export type ClientGetMinecraftServerIconServerUuidPathParameter = string;
 
 export type ClientGetMinecraftMotdServerUuidPathParameter = string;
+
+export type ClientListMinecraftPlayersServerUuidPathParameter = string;
+
+export type ClientRunMinecraftPlayerActionServerUuidPathParameter = string;
+
+export type ClientListMinecraftAccessListsServerUuidPathParameter = string;
+
+export type ClientChangeMinecraftAccessListServerUuidPathParameter = string;
+
+export type ClientGetMinecraftLuckPermsStatusServerUuidPathParameter = string;
+
+export type ClientInstallMinecraftLuckPermsServerUuidPathParameter = string;
+
+export type ClientRunMinecraftLuckPermsCommandServerUuidPathParameter = string;
+
+export type ClientGetMinecraftCrashSettingsAndReportsServerUuidPathParameter = string;
+
+export type ClientSetMinecraftCrashAutoRestartServerUuidPathParameter = string;
+
+/**
+ * Crash report filename.
+ */
+export type ClientGetMinecraftCrashReportFileQueryParameter = string;
+
+export type ClientGetMinecraftCrashReportServerUuidPathParameter = string;
 
 export type ClientRenameServerServerUuidPathParameter = string;
 
@@ -18656,6 +19025,401 @@ export type ClientSetMinecraftMotdResponses = {
 };
 
 export type ClientSetMinecraftMotdResponse = ClientSetMinecraftMotdResponses[keyof ClientSetMinecraftMotdResponses];
+
+export type ClientListMinecraftPlayersData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientListMinecraftPlayersServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/players';
+};
+
+export type ClientListMinecraftPlayersErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientListMinecraftPlayersError = ClientListMinecraftPlayersErrors[keyof ClientListMinecraftPlayersErrors];
+
+export type ClientListMinecraftPlayersResponses = {
+    200: ClientListMinecraftPlayersResponseBody;
+};
+
+export type ClientListMinecraftPlayersResponse = ClientListMinecraftPlayersResponses[keyof ClientListMinecraftPlayersResponses];
+
+export type ClientRunMinecraftPlayerActionData = {
+    body: ClientRunMinecraftPlayerActionRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientRunMinecraftPlayerActionServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/players/action';
+};
+
+export type ClientRunMinecraftPlayerActionErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientRunMinecraftPlayerActionError = ClientRunMinecraftPlayerActionErrors[keyof ClientRunMinecraftPlayerActionErrors];
+
+export type ClientRunMinecraftPlayerActionResponses = {
+    200: ClientRunMinecraftPlayerActionResponseBody;
+};
+
+export type ClientRunMinecraftPlayerActionResponse = ClientRunMinecraftPlayerActionResponses[keyof ClientRunMinecraftPlayerActionResponses];
+
+export type ClientListMinecraftAccessListsData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientListMinecraftAccessListsServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/access';
+};
+
+export type ClientListMinecraftAccessListsErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientListMinecraftAccessListsError = ClientListMinecraftAccessListsErrors[keyof ClientListMinecraftAccessListsErrors];
+
+export type ClientListMinecraftAccessListsResponses = {
+    200: ClientListMinecraftAccessListsResponseBody;
+};
+
+export type ClientListMinecraftAccessListsResponse = ClientListMinecraftAccessListsResponses[keyof ClientListMinecraftAccessListsResponses];
+
+export type ClientChangeMinecraftAccessListData = {
+    body: ClientChangeMinecraftAccessListRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientChangeMinecraftAccessListServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/access/action';
+};
+
+export type ClientChangeMinecraftAccessListErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientChangeMinecraftAccessListError = ClientChangeMinecraftAccessListErrors[keyof ClientChangeMinecraftAccessListErrors];
+
+export type ClientChangeMinecraftAccessListResponses = {
+    200: ClientChangeMinecraftAccessListResponseBody;
+};
+
+export type ClientChangeMinecraftAccessListResponse = ClientChangeMinecraftAccessListResponses[keyof ClientChangeMinecraftAccessListResponses];
+
+export type ClientGetMinecraftLuckPermsStatusData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientGetMinecraftLuckPermsStatusServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/luckperms';
+};
+
+export type ClientGetMinecraftLuckPermsStatusErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientGetMinecraftLuckPermsStatusError = ClientGetMinecraftLuckPermsStatusErrors[keyof ClientGetMinecraftLuckPermsStatusErrors];
+
+export type ClientGetMinecraftLuckPermsStatusResponses = {
+    200: ClientGetMinecraftLuckPermsStatusResponseBody;
+};
+
+export type ClientGetMinecraftLuckPermsStatusResponse = ClientGetMinecraftLuckPermsStatusResponses[keyof ClientGetMinecraftLuckPermsStatusResponses];
+
+export type ClientInstallMinecraftLuckPermsData = {
+    body?: ClientInstallMinecraftLuckPermsRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientInstallMinecraftLuckPermsServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/luckperms/install';
+};
+
+export type ClientInstallMinecraftLuckPermsErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientInstallMinecraftLuckPermsError = ClientInstallMinecraftLuckPermsErrors[keyof ClientInstallMinecraftLuckPermsErrors];
+
+export type ClientInstallMinecraftLuckPermsResponses = {
+    200: ClientInstallMinecraftLuckPermsResponseBody;
+};
+
+export type ClientInstallMinecraftLuckPermsResponse = ClientInstallMinecraftLuckPermsResponses[keyof ClientInstallMinecraftLuckPermsResponses];
+
+export type ClientRunMinecraftLuckPermsCommandData = {
+    body: ClientRunMinecraftLuckPermsCommandRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientRunMinecraftLuckPermsCommandServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/luckperms/command';
+};
+
+export type ClientRunMinecraftLuckPermsCommandErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientRunMinecraftLuckPermsCommandError = ClientRunMinecraftLuckPermsCommandErrors[keyof ClientRunMinecraftLuckPermsCommandErrors];
+
+export type ClientRunMinecraftLuckPermsCommandResponses = {
+    200: ClientRunMinecraftLuckPermsCommandResponseBody;
+};
+
+export type ClientRunMinecraftLuckPermsCommandResponse = ClientRunMinecraftLuckPermsCommandResponses[keyof ClientRunMinecraftLuckPermsCommandResponses];
+
+export type ClientGetMinecraftCrashSettingsAndReportsData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientGetMinecraftCrashSettingsAndReportsServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/crash';
+};
+
+export type ClientGetMinecraftCrashSettingsAndReportsErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientGetMinecraftCrashSettingsAndReportsError = ClientGetMinecraftCrashSettingsAndReportsErrors[keyof ClientGetMinecraftCrashSettingsAndReportsErrors];
+
+export type ClientGetMinecraftCrashSettingsAndReportsResponses = {
+    200: ClientGetMinecraftCrashSettingsAndReportsResponseBody;
+};
+
+export type ClientGetMinecraftCrashSettingsAndReportsResponse = ClientGetMinecraftCrashSettingsAndReportsResponses[keyof ClientGetMinecraftCrashSettingsAndReportsResponses];
+
+export type ClientSetMinecraftCrashAutoRestartData = {
+    body: ClientSetMinecraftCrashAutoRestartRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientSetMinecraftCrashAutoRestartServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/crash/settings';
+};
+
+export type ClientSetMinecraftCrashAutoRestartErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientSetMinecraftCrashAutoRestartError = ClientSetMinecraftCrashAutoRestartErrors[keyof ClientSetMinecraftCrashAutoRestartErrors];
+
+export type ClientSetMinecraftCrashAutoRestartResponses = {
+    200: ClientSetMinecraftCrashAutoRestartResponseBody;
+};
+
+export type ClientSetMinecraftCrashAutoRestartResponse = ClientSetMinecraftCrashAutoRestartResponses[keyof ClientSetMinecraftCrashAutoRestartResponses];
+
+export type ClientGetMinecraftCrashReportData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientGetMinecraftCrashReportServerUuidPathParameter;
+    };
+    query: {
+        /**
+         * Crash report filename.
+         */
+        file: ClientGetMinecraftCrashReportFileQueryParameter;
+    };
+    url: '/api/client/servers/{server_uuid}/minecraft/crash/report';
+};
+
+export type ClientGetMinecraftCrashReportErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+
+export type ClientGetMinecraftCrashReportError = ClientGetMinecraftCrashReportErrors[keyof ClientGetMinecraftCrashReportErrors];
+
+export type ClientGetMinecraftCrashReportResponses = {
+    200: ClientGetMinecraftCrashReportResponseBody;
+};
+
+export type ClientGetMinecraftCrashReportResponse = ClientGetMinecraftCrashReportResponses[keyof ClientGetMinecraftCrashReportResponses];
 
 export type ClientRenameServerData = {
     body: ClientRenameServerRequest;

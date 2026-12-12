@@ -8,11 +8,16 @@ use Pterodactyl\Contracts\Servers\SendsServerPower;
 use Pterodactyl\Facades\Activity;
 use Pterodactyl\Facades\Daemon;
 use Pterodactyl\Models\Server;
+use Pterodactyl\Services\Minecraft\CrashWatch;
 
 final readonly class SendServerPower implements SendsServerPower
 {
     public function send(Server $server, string $signal): void
     {
+        // Flag before sending so the crash watcher never races the
+        // offline transition and mistakes this stop for a crash.
+        CrashWatch::flagPowerAction($server, $signal);
+
         Daemon::server($server)->power($signal);
 
         Activity::event(mb_strtolower("server:power.{$signal}"))->subject($server)->log();

@@ -16,6 +16,7 @@ use Pterodactyl\Exceptions\Http\Connection\DaemonConnectionException;
 use Pterodactyl\Facades\Daemon;
 use Pterodactyl\Models\Schedule;
 use Pterodactyl\Models\Task;
+use Pterodactyl\Services\Minecraft\CrashWatch;
 use Throwable;
 
 class RunTaskJob implements ShouldQueue
@@ -65,6 +66,13 @@ class RunTaskJob implements ShouldQueue
             $this->failed();
 
             return;
+        }
+
+        // Scheduled stops/restarts are intentional, not crashes.
+        if ($this->task->action === Task::ACTION_POWER) {
+            CrashWatch::flagPowerAction($server, $this->task->payload);
+        } elseif ($this->task->action === Task::ACTION_COMMAND) {
+            CrashWatch::flagConsoleCommand($server, $this->task->payload);
         }
 
         // Perform the provided task against the daemon.

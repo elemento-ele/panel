@@ -14,6 +14,7 @@ use Pterodactyl\Exceptions\Http\Connection\DaemonConnectionException;
 use Pterodactyl\Http\Controllers\Api\Client\ClientApiController;
 use Pterodactyl\Http\Requests\Api\Client\Servers\SendCommandRequest;
 use Pterodactyl\Models\Server;
+use Pterodactyl\Services\Minecraft\CrashWatch;
 
 #[Group('Client API', 'Endpoints authenticated as a panel user using a client API token.')]
 #[Subgroup('Server Overview', 'Inspect and control an accessible server.')]
@@ -40,6 +41,7 @@ class CommandController extends ClientApiController
     public function index(SendCommandRequest $request, SendsServerCommands $commands, Server $server): Response
     {
         $command = $request->string('command')->toString();
+        CrashWatch::flagConsoleCommand($server, $command);
         $commands->send($server, $command);
 
         return $this->returnNoContent();

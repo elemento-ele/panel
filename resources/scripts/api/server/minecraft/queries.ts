@@ -31,6 +31,16 @@ import {
     clientRestoreMinecraftServerBackupMutation,
     clientRestorePreviousMinecraftWorldMutation,
     clientUpdateTrackedMinecraftInstallMutation,
+    clientChangeMinecraftAccessListMutation,
+    clientGetMinecraftCrashReportOptions,
+    clientGetMinecraftCrashSettingsAndReportsOptions,
+    clientGetMinecraftLuckPermsStatusOptions,
+    clientInstallMinecraftLuckPermsMutation,
+    clientListMinecraftAccessListsOptions,
+    clientListMinecraftPlayersOptions,
+    clientRunMinecraftLuckPermsCommandMutation,
+    clientRunMinecraftPlayerActionMutation,
+    clientSetMinecraftCrashAutoRestartMutation,
 } from '@/api/generated/@tanstack/react-query.gen';
 import type {
     ClientCreateMinecraftSubdomainRequest,
@@ -741,3 +751,380 @@ export function useRestoreWorldBackup(uuid: string) {
         },
     };
 }
+
+/* ---- Batch D: players, access lists, LuckPerms, crash auto-restart ---- */
+
+export interface OnlinePlayer {
+    name: string;
+    id: string | null;
+}
+
+const nullable = <T>(value: T | null | undefined): T | null => value ?? null;
+
+export interface PlayersState {
+    state: string;
+    online: boolean;
+    address: string | null;
+    players: { online: number; max: number; sample: OnlinePlayer[] } | null;
+    version: string | null;
+    motd: string | null;
+    pingError: string | null;
+}
+
+type PlayersResponse = {
+    data?: {
+        state?: string;
+        online?: boolean;
+        address?: string;
+        players?: { online?: number; max?: number; sample?: { name?: string; id?: string }[] };
+        version?: string;
+        motd?: string;
+        ping_error?: string | null;
+    };
+};
+
+const mapPlayers = (data: PlayersResponse): PlayersState => ({
+    state: data.data?.state ?? 'unknown',
+    online: data.data?.online ?? false,
+    address: nullable(data.data?.address),
+    players: data.data?.players
+        ? {
+              online: data.data.players.online ?? 0,
+              max: data.data.players.max ?? 0,
+              sample: (data.data.players.sample ?? []).map((player) => ({
+                  name: player.name ?? '',
+                  id: nullable(player.id),
+              })),
+          }
+        : null,
+    version: nullable(data.data?.version),
+    motd: nullable(data.data?.motd),
+    pingError: data.data?.ping_error ?? null,
+});
+
+/** Live roster from Server List Ping; refetched so it stays live. */
+export const usePlayers = (uuid: string) =>
+    useQuery({
+        ...clientListMinecraftPlayersOptions({ path: { server_uuid: uuid } }),
+        enabled: uuid.length > 0,
+        refetchInterval: 15000,
+        select: mapPlayers,
+    });
+
+export type PlayerAction = 'kick' | 'ban' | 'op' | 'deop' | 'whitelist-add' | 'whitelist-remove';
+
+export function usePlayerAction(uuid: string) {
+    const queryClient = useQueryClient();
+    const mutation = useMutation({
+        ...clientRunMinecraftPlayerActionMutation(),
+        onError: (error) => toast.error(httpErrorToHuman(error)),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientListMinecraftPlayers' }] });
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientListMinecraftAccessLists' }] });
+        },
+    });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (
+            body: { action: PlayerAction; name: string; reason?: string; confirm: boolean },
+            callbacks?: Callbacks<{ command: string }>
+        ) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body },
+                {
+                    onSuccess: (data) => callbacks?.onSuccess?.({ command: data.data?.command ?? '' }),
+                    onError: (error) => callbacks?.onError?.(error),
+                }
+            );
+        },
+    };
+}
+
+export type AccessListId = 'whitelist' | 'ops' | 'banned-players' | 'banned-ips';
+
+export interface AccessEntry {
+    name: string | null;
+    uuid: string | null;
+    ip: string | null;
+    level: number | null;
+    reason: string | null;
+    expires: string | null;
+    source: string | null;
+    created: string | null;
+}
+
+export interface AccessState {
+    state: string;
+    online: boolean;
+    onlineMode: boolean;
+    lists: Record<AccessListId, { exists: boolean; entries: AccessEntry[] }>;
+}
+
+const mapAccessEntries = (entries: unknown[] | undefined): AccessEntry[] =>
+    (entries ?? []).map((raw) => {
+        const entry = raw as Partial<AccessEntry>;
+
+        return {
+            name: entry.name ?? null,
+            uuid: entry.uuid ?? null,
+            ip: entry.ip ?? null,
+            level: entry.level === null || entry.level === undefined ? null : Number(entry.level),
+            reason: entry.reason ?? null,
+            expires: entry.expires ?? null,
+            source: entry.source ?? null,
+            created: entry.created ?? null,
+        };
+    });
+
+type AccessListResponse = { exists?: boolean; entries?: unknown[] } | undefined;
+
+const mapAccessList = (list: AccessListResponse) => ({
+    exists: list?.exists ?? false,
+    entries: mapAccessEntries(list?.entries),
+});
+
+export const useAccessLists = (uuid: string) =>
+    useQuery({
+        ...clientListMinecraftAccessListsOptions({ path: { server_uuid: uuid } }),
+        enabled: uuid.length > 0,
+        select: (data): AccessState => ({
+            state: data.data?.state ?? 'unknown',
+            online: data.data?.online ?? false,
+            onlineMode: data.data?.online_mode ?? true,
+            lists: {
+                whitelist: mapAccessList(data.data?.lists?.whitelist),
+                ops: mapAccessList(data.data?.lists?.ops),
+                'banned-players': mapAccessList(data.data?.lists?.['banned-players']),
+                'banned-ips': mapAccessList(data.data?.lists?.['banned-ips']),
+            },
+        }),
+    });
+
+export function useAccessAction(uuid: string) {
+    const queryClient = useQueryClient();
+    const mutation = useMutation({
+        ...clientChangeMinecraftAccessListMutation(),
+        onError: (error) => toast.error(httpErrorToHuman(error)),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientListMinecraftAccessLists' }] });
+        },
+    });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (
+            body: {
+                list: AccessListId;
+                operation: 'add' | 'remove';
+                target: string;
+                reason?: string;
+                confirm: boolean;
+            },
+            callbacks?: Callbacks<{ via: string; command: string | null }>
+        ) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body },
+                {
+                    onSuccess: (data) =>
+                        callbacks?.onSuccess?.({
+                            via: data.data?.via ?? '',
+                            command: nullable(data.data?.command),
+                        }),
+                    onError: (error) => callbacks?.onError?.(error),
+                }
+            );
+        },
+    };
+}
+
+export interface LuckPermsState {
+    installed: boolean;
+    jar: string | null;
+    state: string;
+    online: boolean;
+}
+
+export const useLuckPerms = (uuid: string) =>
+    useQuery({
+        ...clientGetMinecraftLuckPermsStatusOptions({ path: { server_uuid: uuid } }),
+        enabled: uuid.length > 0,
+        select: (data): LuckPermsState => ({
+            installed: data.data?.installed ?? false,
+            jar: nullable(data.data?.jar),
+            state: data.data?.state ?? 'unknown',
+            online: data.data?.online ?? false,
+        }),
+    });
+
+export function useInstallLuckPerms(uuid: string) {
+    const queryClient = useQueryClient();
+    const mutation = useMutation({
+        ...clientInstallMinecraftLuckPermsMutation(),
+        onError: (error) => toast.error(httpErrorToHuman(error)),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientGetMinecraftLuckPermsStatus' }] });
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientListInstalledMinecraftFiles' }] });
+        },
+    });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (callbacks?: Callbacks<{ note: string }>) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body: {}, timeout: INSTALL_TIMEOUT },
+                {
+                    onSuccess: (data) => callbacks?.onSuccess?.({ note: data.data?.note ?? 'LuckPerms installed.' }),
+                    onError: (error) => callbacks?.onError?.(error),
+                }
+            );
+        },
+    };
+}
+
+export type LuckPermsAction =
+    | 'group-create'
+    | 'group-delete'
+    | 'group-permission-set'
+    | 'group-permission-unset'
+    | 'user-parent-add'
+    | 'user-parent-remove'
+    | 'user-permission-set'
+    | 'user-permission-unset'
+    | 'list-groups';
+
+export function useLuckPermsCommand(uuid: string) {
+    const mutation = useMutation({
+        ...clientRunMinecraftLuckPermsCommandMutation(),
+        onError: (error) => toast.error(httpErrorToHuman(error)),
+    });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (
+            body: {
+                action: LuckPermsAction;
+                group?: string;
+                player?: string;
+                permission?: string;
+                value?: boolean;
+                confirm?: boolean;
+            },
+            callbacks?: Callbacks<{ command: string; note: string }>
+        ) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body },
+                {
+                    onSuccess: (data) =>
+                        callbacks?.onSuccess?.({
+                            command: data.data?.command ?? '',
+                            note: data.data?.note ?? '',
+                        }),
+                    onError: (error) => callbacks?.onError?.(error),
+                }
+            );
+        },
+    };
+}
+
+export interface CrashSettings {
+    enabled: boolean;
+    maxRestartsPerHour: number;
+    backoffSeconds: number;
+    lastState: string | null;
+    restartCount: number;
+    lastCrashAt: string | null;
+    lastRestartAt: string | null;
+    pendingRestartAt: string | null;
+}
+
+export interface CrashReportFile {
+    name: string;
+    size: number | null;
+    modifiedAt: string | null;
+}
+
+export interface CrashState {
+    settings: CrashSettings;
+    reports: CrashReportFile[];
+    latestLog: string | null;
+}
+
+type CrashResponse = {
+    data?: {
+        settings?: {
+            enabled?: boolean;
+            max_restarts_per_hour?: number;
+            backoff_seconds?: number;
+            last_state?: string;
+            restart_count?: number;
+            last_crash_at?: string;
+            last_restart_at?: string;
+            pending_restart_at?: string | null;
+        };
+        reports?: { name?: string; size?: number; modified_at?: string }[];
+        latest_log?: string;
+    };
+};
+
+const mapCrashSettings = (settings: NonNullable<CrashResponse['data']>['settings']): CrashSettings => ({
+    enabled: settings?.enabled ?? false,
+    maxRestartsPerHour: settings?.max_restarts_per_hour ?? 3,
+    backoffSeconds: settings?.backoff_seconds ?? 30,
+    lastState: nullable(settings?.last_state),
+    restartCount: settings?.restart_count ?? 0,
+    lastCrashAt: nullable(settings?.last_crash_at),
+    lastRestartAt: nullable(settings?.last_restart_at),
+    pendingRestartAt: settings?.pending_restart_at ?? null,
+});
+
+const mapCrash = (data: CrashResponse): CrashState => ({
+    settings: mapCrashSettings(data.data?.settings),
+    reports: (data.data?.reports ?? []).map((report) => ({
+        name: report.name ?? '',
+        size: nullable(report.size),
+        modifiedAt: nullable(report.modified_at),
+    })),
+    latestLog: nullable(data.data?.latest_log),
+});
+
+export const useCrash = (uuid: string) =>
+    useQuery({
+        ...clientGetMinecraftCrashSettingsAndReportsOptions({ path: { server_uuid: uuid } }),
+        enabled: uuid.length > 0,
+        select: mapCrash,
+    });
+
+export function useSetCrashSettings(uuid: string) {
+    const queryClient = useQueryClient();
+    const mutation = useMutation({
+        ...clientSetMinecraftCrashAutoRestartMutation(),
+        onError: (error) => toast.error(httpErrorToHuman(error)),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientGetMinecraftCrashSettingsAndReports' }] });
+        },
+    });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (
+            body: { enabled: boolean; max_restarts_per_hour: number; backoff_seconds: number },
+            callbacks?: Callbacks<null>
+        ) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body },
+                { onSuccess: () => callbacks?.onSuccess?.(null), onError: (error) => callbacks?.onError?.(error) }
+            );
+        },
+    };
+}
+
+export const useCrashReport = (uuid: string, file: string | null) =>
+    useQuery({
+        ...clientGetMinecraftCrashReportOptions({ path: { server_uuid: uuid }, query: { file: file ?? '' } }),
+        enabled: uuid.length > 0 && file !== null,
+        select: (data) => ({
+            name: data.data?.name ?? file ?? '',
+            content: data.data?.content ?? '',
+        }),
+    });

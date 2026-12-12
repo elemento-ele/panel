@@ -214,6 +214,17 @@ Route::group([
         Route::delete('/icon', [MinecraftController::class, 'iconDelete']);
         Route::get('/motd', [MinecraftController::class, 'motdIndex']);
         Route::put('/motd', [MinecraftController::class, 'motdUpdate']);
+        Route::get('/players', [MinecraftController::class, 'playersIndex']);
+        Route::post('/players/action', [MinecraftController::class, 'playersAction']);
+        Route::get('/access', [MinecraftController::class, 'accessIndex']);
+        Route::post('/access/action', [MinecraftController::class, 'accessAction']);
+        Route::get('/luckperms', [MinecraftController::class, 'luckpermsIndex']);
+        Route::middleware([ResourceLimit::FilePull->middleware()])
+            ->post('/luckperms/install', [MinecraftController::class, 'luckpermsInstall']);
+        Route::post('/luckperms/command', [MinecraftController::class, 'luckpermsCommand']);
+        Route::get('/crash', [MinecraftController::class, 'crashIndex']);
+        Route::put('/crash/settings', [MinecraftController::class, 'crashSettingsUpdate']);
+        Route::get('/crash/report', [MinecraftController::class, 'crashReport']);
     });
 
     Route::group(['prefix' => '/settings'], function (): void {
