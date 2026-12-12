@@ -3,7 +3,6 @@ import { Outlet, useLocation, useParams } from '@tanstack/react-router';
 import { useServerQuery } from '@/api/server/queries';
 import type { Server } from '@/api/server/types';
 import { useServerStore } from '@/state/server';
-import { ServerContext } from '@/state/server/context';
 import { httpErrorToHuman } from '@/api/http';
 import Spinner from '@/components/elements/Spinner';
 import { ServerError } from '@/components/elements/ScreenBlock';
@@ -61,7 +60,9 @@ function ServerArea() {
     const { data: server, error } = useServerQuery(id);
     const clearServerState = useServerStore((state) => state.clearServerState);
 
-    useEffect(() => () => clearServerState(), [clearServerState]);
+    // The store provider sits above the app shell (AuthenticatedLayout), so it outlives this
+    // area: clear it when leaving the server route and when switching to another server.
+    useEffect(() => () => clearServerState(), [clearServerState, id]);
 
     if (!server) {
         return error ? <ServerError message={httpErrorToHuman(error)} /> : <Spinner size='large' centered />;
@@ -75,11 +76,5 @@ function ServerArea() {
 }
 
 export default function ServerLayout() {
-    const { id } = useParams({ from: '/authenticated/server/$id' });
-
-    return (
-        <ServerContext.Provider key={id}>
-            <ServerArea />
-        </ServerContext.Provider>
-    );
+    return <ServerArea />;
 }
