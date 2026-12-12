@@ -17,6 +17,7 @@ use Pterodactyl\Contracts\Files\ReadsFileContents;
 use Pterodactyl\Contracts\Files\RenamesFiles;
 use Pterodactyl\Contracts\Files\WritesFileContents;
 use Pterodactyl\Contracts\Servers\UpdatesServerVariable;
+use Pterodactyl\Models\Allocation;
 use Pterodactyl\Models\Server;
 use Pterodactyl\Services\Minecraft\CatalogInstaller;
 use Pterodactyl\Services\Minecraft\MinecraftInstaller;
@@ -181,6 +182,59 @@ test('subdomains stay disabled without cloudflare configuration', function (): v
         ->and($service->list(server()))->toBe([])
         ->and(fn () => $service->create(server(), 'play'))->toThrow(HttpException::class, 'not enabled');
 });
+
+function subdomainServer(string $ip, ?string $alias): Server
+{
+    config()->set('minecraft.cloudflare', ['api_token' => 'test-token', 'zone_id' => 'zone123', 'zone_name' => 'example.com']);
+    Http::fake(['api.cloudflare.com/*' => Http::response(['success' => true, 'result' => []])]);
+
+    $server = server();
+    $allocation = new Allocation;
+    $allocation->forceFill(['ip' => $ip, 'ip_alias' => $alias, 'port' => 25565, 'is_default' => true]);
+    $server->setRelation('allocations', collect([$allocation]));
+
+    return $server;
+}
+
+/** @return list<array<string, mixed>> */
+function cloudflareBodies(): array
+{
+    return collect(Http::recorded())->map(fn (array $pair): array => $pair[0]->data())->all();
+}
+
+test('subdomain with hostname alias on a bind-only ip creates cname and srv, never a hostname a record', function (): void {
+    $result = (new SubdomainService)->create(subdomainServer('0.0.0.0', 'node.flarelax.qzz.io'), 'play');
+
+    expect($result)->toMatchArray(['name' => 'play.example.com', 'ip' => 'node.flarelax.qzz.io', 'port' => 25565, 'type' => 'CNAME']);
+
+    $bodies = cloudflareBodies();
+    expect($bodies)->toHaveCount(2)
+        ->and($bodies[0])->toMatchArray(['type' => 'CNAME', 'name' => 'play.example.com', 'content' => 'node.flarelax.qzz.io', 'ttl' => 300, 'proxied' => false])
+        ->and($bodies[1]['type'])->toBe('SRV')
+        ->and($bodies[1]['data'])->toMatchArray(['port' => 25565, 'target' => 'play.example.com'])
+        ->and(collect($bodies)->contains(fn (array $body): bool => $body['type'] === 'A'))->toBeFalse();
+});
+
+test('subdomain with public ipv4 allocation creates a and srv records', function (): void {
+    $result = (new SubdomainService)->create(subdomainServer('93.184.216.34', null), 'play');
+
+    expect($result)->toMatchArray(['ip' => '93.184.216.34', 'type' => 'A']);
+
+    $bodies = cloudflareBodies();
+    expect($bodies[0])->toMatchArray(['type' => 'A', 'content' => '93.184.216.34', 'ttl' => 300, 'proxied' => false])
+        ->and($bodies[1]['type'])->toBe('SRV');
+});
+
+test('subdomain with unusable allocation fails honestly with 422 and sends nothing to cloudflare', function (string $ip, ?string $alias): void {
+    expect(fn () => (new SubdomainService)->create(subdomainServer($ip, $alias), 'play'))
+        ->toThrow(HttpException::class, 'not a public address');
+
+    Http::assertNothingSent();
+})->with([
+    'bind-only ip, no alias' => ['0.0.0.0', null],
+    'private ip, no alias' => ['192.168.1.10', null],
+    'private ip, private alias' => ['10.0.0.5', '192.168.1.10'],
+]);
 
 test('world install validates level.dat and moves the old world aside', function (): void {
     $rename = Mockery::mock(RenamesFiles::class);
@@ -359,4 +413,92 @@ test('failed install backup returns null instead of pretending', function (): vo
     $backups->shouldReceive('initiate')->once()->andThrow(new \RuntimeException('backup limit reached'));
 
     expect(installer(['backups' => $backups])->backup(server(), 'paper 26.3 install'))->toBeNull();
+});
+
+test('software install swaps staged jar in and cleans staging and previous', function (): void {
+    // Stateful fake Wings root: regression for staged-but-not-swapped jar.
+    $files = ['server.jar' => 'old'];
+    $pull = Mockery::mock(PullsFiles::class);
+    $pull->shouldReceive('pull')->once()->andReturnUsing(function ($s, $url, $dir, $params) use (&$files): void {
+        $files[$params['filename']] = 'new';
+    });
+    $list = Mockery::mock(ListsDirectories::class);
+    $list->shouldReceive('list')->andReturnUsing(function () use (&$files): array {
+        return array_map(fn (string $name): array => ['name' => $name, 'file' => true], array_keys($files));
+    });
+    $rename = Mockery::mock(RenamesFiles::class);
+    $rename->shouldReceive('rename')->andReturnUsing(function ($s, $root, array $moves) use (&$files): void {
+        foreach ($moves as $move) {
+            // Wings rename onto an existing file is unreliable: fail like live.
+            if (isset($files[$move['to']])) {
+                throw new RuntimeException('destination exists');
+            }
+            $files[$move['to']] = $files[$move['from']];
+            unset($files[$move['from']]);
+        }
+    });
+    $delete = Mockery::mock(DeletesFiles::class);
+    $delete->shouldReceive('delete')->andReturnUsing(function ($s, $root, array $names) use (&$files): void {
+        foreach ($names as $name) {
+            unset($files[$name]);
+        }
+    });
+    $write = Mockery::mock(WritesFileContents::class);
+    $write->shouldReceive('write')->once(); // .hostimet-software.json record
+
+    $variables = Mockery::mock(UpdatesServerVariable::class);
+    $variables->shouldReceive('update')->zeroOrMoreTimes();
+    $installer = installer(['pull' => $pull, 'list' => $list, 'rename' => $rename, 'delete' => $delete, 'write' => $write, 'variables' => $variables]);
+    $result = (new CatalogInstaller(new ModrinthClient, $installer))->installSoftware(
+        server(),
+        'paper',
+        '26.3',
+        ['url' => 'https://example.test/paper.jar', 'build' => '273', 'checksum' => null, 'game_version' => '26.3', 'proxy' => false],
+        'server.jar',
+        false,
+    );
+
+    expect($result['jar'])->toBe('server.jar')
+        ->and($files)->toBe(['server.jar' => 'new']);
+});
+
+test('software install restores old jar and removes staging when swap fails', function (): void {
+    $files = ['server.jar' => 'old'];
+    $pull = Mockery::mock(PullsFiles::class);
+    $pull->shouldReceive('pull')->once()->andReturnUsing(function ($s, $url, $dir, $params) use (&$files): void {
+        $files[$params['filename']] = 'new';
+    });
+    $list = Mockery::mock(ListsDirectories::class);
+    $list->shouldReceive('list')->andReturnUsing(function () use (&$files): array {
+        return array_map(fn (string $name): array => ['name' => $name, 'file' => true], array_keys($files));
+    });
+    $rename = Mockery::mock(RenamesFiles::class);
+    $rename->shouldReceive('rename')->andReturnUsing(function ($s, $root, array $moves) use (&$files): void {
+        foreach ($moves as $move) {
+            if ($move['from'] === '.hostimet-server.jar') {
+                throw new RuntimeException('wings rename refused');
+            }
+            $files[$move['to']] = $files[$move['from']];
+            unset($files[$move['from']]);
+        }
+    });
+    $delete = Mockery::mock(DeletesFiles::class);
+    $delete->shouldReceive('delete')->andReturnUsing(function ($s, $root, array $names) use (&$files): void {
+        foreach ($names as $name) {
+            unset($files[$name]);
+        }
+    });
+
+    $installer = installer(['pull' => $pull, 'list' => $list, 'rename' => $rename, 'delete' => $delete]);
+
+    expect(fn () => (new CatalogInstaller(new ModrinthClient, $installer))->installSoftware(
+        server(),
+        'paper',
+        '26.3',
+        ['url' => 'https://example.test/paper.jar', 'build' => '273', 'checksum' => null, 'game_version' => '26.3', 'proxy' => false],
+        'server.jar',
+        false,
+    ))->toThrow(HttpException::class, 'Jar swap failed');
+
+    expect($files)->toBe(['server.jar' => 'old']);
 });

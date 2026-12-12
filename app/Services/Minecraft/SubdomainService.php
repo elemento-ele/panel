@@ -43,7 +43,7 @@ class SubdomainService
 
         $ips = $this->allocationIps($server);
         $records = [];
-        foreach (['A', 'SRV'] as $type) {
+        foreach (['A', 'CNAME', 'SRV'] as $type) {
             foreach ($this->cloudflare('GET', '/dns_records', ['type' => $type, 'per_page' => 100]) as $record) {
                 if (! is_array($record)) {
                     continue;
@@ -65,9 +65,14 @@ class SubdomainService
     }
 
     /**
-     * Create <label>.<zone> A + SRV records pointing at the primary allocation.
+     * Create <label>.<zone> + SRV records pointing at the primary allocation.
+     * A hostname alias becomes a CNAME (an A record cannot hold a hostname);
+     * a public IPv4 becomes an A record. A bind-only address such as 0.0.0.0
+     * or a private IP with no usable alias cannot be pointed at, so that is
+     * an honest 422 instead of a DNS record Cloudflare would reject or that
+     * would never resolve to the server.
      *
-     * @return array{name: string, ip: string, port: int}
+     * @return array{name: string, ip: string, port: int, type: string}
      */
     public function create(Server $server, string $label): array
     {
@@ -78,11 +83,11 @@ class SubdomainService
         throw_if($allocation === null, HttpException::class, 422, 'This server has no allocation to point a subdomain at.');
 
         $fqdn = $label.'.'.$this->zoneName();
-        $ip = (string) ($allocation->ip_alias ?: $allocation->ip);
         $port = (int) $allocation->port;
+        [$type, $target] = $this->dnsTarget((string) $allocation->ip, (string) ($allocation->ip_alias ?? ''));
 
         $this->cloudflare('POST', '/dns_records', [], [
-            'type' => 'A', 'name' => $fqdn, 'content' => $ip, 'ttl' => 300, 'proxied' => false,
+            'type' => $type, 'name' => $fqdn, 'content' => $target, 'ttl' => 300, 'proxied' => false,
         ]);
         $this->cloudflare('POST', '/dns_records', [], [
             'type' => 'SRV',
@@ -91,7 +96,32 @@ class SubdomainService
             'ttl' => 300,
         ]);
 
-        return ['name' => $fqdn, 'ip' => $ip, 'port' => $port];
+        return ['name' => $fqdn, 'ip' => $target, 'port' => $port, 'type' => $type];
+    }
+
+    /**
+     * The DNS record that can honestly point at this allocation.
+     *
+     * @return array{0: 'A'|'CNAME', 1: string}
+     */
+    private function dnsTarget(string $ip, string $alias): array
+    {
+        $alias = rtrim(trim($alias), '.');
+        $ip = trim($ip);
+
+        if ($alias !== '' && filter_var($alias, FILTER_VALIDATE_IP) === false
+            && preg_match('/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i', $alias) === 1) {
+            return ['CNAME', strtolower($alias)];
+        }
+
+        foreach ([$alias, $ip] as $candidate) {
+            if ($candidate !== ''
+                && filter_var($candidate, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+                return ['A', $candidate];
+            }
+        }
+
+        throw new HttpException(422, 'This server\'s primary allocation ('.($ip !== '' ? $ip : 'no IP').') is not a public address a subdomain can point at. Give the allocation a public IPv4 address or a DNS hostname alias first.');
     }
 
     public function delete(string $recordId): void

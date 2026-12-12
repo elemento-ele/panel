@@ -7,6 +7,7 @@ namespace Pterodactyl\Services\Minecraft;
 use Illuminate\Support\Facades\Http;
 use Pterodactyl\Models\Server;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 use ZipArchive;
 
 /**
@@ -50,6 +51,83 @@ class CatalogInstaller
         }
 
         return ['installed' => $installed, 'backup' => $backupName, 'directory' => $directory];
+    }
+
+    /**
+     * Install server software: verify, back up, pull beside the live jar,
+     * then swap. The old jar is moved aside first (Wings rename onto an
+     * existing file is not reliable), the swap is verified against a real
+     * listing, and any failure restores the old jar and removes staging —
+     * a staged-but-not-swapped jar must never be reported as installed.
+     *
+     * @param  array{url: string, build: string|null, checksum: array{algo: string, hash: string}|null, game_version: string|null, proxy: bool}  $resolved
+     * @return array{jar: string, backup: string|null, warning: string|null}
+     */
+    public function installSoftware(Server $server, string $software, string $version, array $resolved, string $jar, bool $backup): array
+    {
+        $jar = MinecraftInstaller::safeFilename($jar);
+        $this->installer->verifyDownload($resolved['url'], $resolved['checksum'] ?? null);
+
+        $backupName = $backup ? $this->installer->backup($server, $software.' '.$version.' install') : null;
+
+        $staging = '.hostimet-'.$jar;
+        $previous = '.hostimet-previous-'.$jar;
+        $this->installer->pullFile($server, $resolved['url'], '/', $staging);
+
+        $names = array_column($this->installer->listDirectory($server, '/'), 'name');
+        throw_unless(in_array($staging, $names, true), HttpException::class, 502, 'Downloaded jar did not land on the server. Nothing was changed.');
+
+        $movedAside = false;
+        try {
+            if (in_array($previous, $names, true)) {
+                $this->installer->deleteFiles($server, '/', [$previous]);
+            }
+            if (in_array($jar, $names, true)) {
+                $this->installer->renameFiles($server, '/', [['from' => $jar, 'to' => $previous]]);
+                $movedAside = true;
+            }
+            $this->installer->renameFiles($server, '/', [['from' => $staging, 'to' => $jar]]);
+        } catch (Throwable $exception) {
+            // Restore the old jar if the swap half-happened, drop staging.
+            try {
+                $now = array_column($this->installer->listDirectory($server, '/'), 'name');
+                if ($movedAside && ! in_array($jar, $now, true) && in_array($previous, $now, true)) {
+                    $this->installer->renameFiles($server, '/', [['from' => $previous, 'to' => $jar]]);
+                }
+                if (in_array($staging, $now, true)) {
+                    $this->installer->deleteFiles($server, '/', [$staging]);
+                }
+            } catch (Throwable) {
+                // Best effort; the original error is the one to surface.
+            }
+
+            throw new HttpException(502, 'Jar swap failed, previous jar kept: '.$exception->getMessage());
+        }
+
+        $after = array_column($this->installer->listDirectory($server, '/'), 'name');
+        throw_unless(
+            in_array($jar, $after, true) && ! in_array($staging, $after, true),
+            HttpException::class,
+            502,
+            'Jar swap could not be verified on the server. Check Files before starting.'
+        );
+        if (in_array($previous, $after, true)) {
+            $this->installer->deleteFiles($server, '/', [$previous]);
+        }
+
+        $this->installer->recordSoftware($server, $software, $version, $resolved['build'] ?? null);
+        $this->installer->setVariable($server, 'SERVER_JARFILE', $jar);
+        if (($resolved['game_version'] ?? null) !== null) {
+            $this->installer->setVariable($server, 'MINECRAFT_VERSION', (string) $resolved['game_version']);
+        }
+
+        return [
+            'jar' => $jar,
+            'backup' => $backupName,
+            'warning' => $backup && $backupName === null
+                ? 'Installed without a backup: the backup could not be started (backup limit is '.(int) ($server->backup_limit ?? 0).').'
+                : null,
+        ];
     }
 
     /**

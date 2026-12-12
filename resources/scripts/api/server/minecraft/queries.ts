@@ -65,6 +65,16 @@ export interface InstalledItem {
 
 export type CatalogType = 'plugin' | 'mod' | 'modpack';
 
+export interface InstallStatus {
+    state: 'queued' | 'running' | 'done' | 'error';
+    software?: string;
+    version?: string;
+    jar?: string;
+    warning?: string | null;
+    message?: string;
+    updated_at?: string;
+}
+
 export const useSoftware = (uuid: string) =>
     useQuery({
         ...clientListMinecraftServerSoftwareOptions({ path: { server_uuid: uuid } }),
@@ -84,6 +94,8 @@ export const useSoftware = (uuid: string) =>
                 current_software: data.meta?.current_software ?? null,
                 current_version: data.meta?.current_version ?? null,
                 backup_limit: data.meta?.backup_limit ?? null,
+                install_status:
+                    (data.meta as { install_status?: InstallStatus | null } | undefined)?.install_status ?? null,
             },
         }),
     });

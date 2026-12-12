@@ -209,7 +209,7 @@ export default function SubdomainsPage() {
                 <Info className='size-5 shrink-0 text-primary' aria-hidden />
                 <span>
                     {configured
-                        ? 'Subdomains create real Cloudflare A + SRV records pointing at your primary allocation.'
+                        ? 'Subdomains create real Cloudflare A or CNAME + SRV records pointing at your primary allocation.'
                         : 'Subdomains are not enabled on this panel yet. An admin must configure Cloudflare DNS (token + zone) in the panel environment first — no fake DNS is created here.'}
                 </span>
             </InfoStrip>
