@@ -3,11 +3,9 @@ import { Avatar, DropdownMenu, Icon, PanelLink, SpinnerOverlay, Tooltip } from '
 import { Main, Slot, View, type AppLayoutLink, type AppLayoutModel, type ViewProps } from '@/sdk/theme';
 
 const navItemClass = [
-    'flex h-full shrink-0 items-center px-3 sm:px-6 no-underline text-muted-foreground cursor-pointer',
-    'transition-[background-color,border-color,color,box-shadow] duration-150 hover:bg-popover hover:border-border active:bg-popover/80',
-    'hover:text-foreground active:text-foreground',
-    'hover:shadow-navigation-active active:shadow-navigation-active',
-    'data-[status=active]:shadow-navigation-active',
+    'flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 sm:px-6 no-underline text-sm font-medium text-muted-foreground cursor-pointer',
+    'transition-[background-color,color] duration-150 hover:bg-popover hover:text-foreground active:bg-popover/80',
+    'data-[status=active]:bg-primary/15 data-[status=active]:text-primary',
 ].join(' ');
 
 const schemeLabels = { dark: 'Dark', light: 'Light' } as const;
@@ -56,22 +54,32 @@ function SchemeMenu({
 
 function NavigationBar({ model }: { model: AppLayoutModel }) {
     return (
-        <div className='w-full bg-background shadow-md overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden'>
+        <div className='sticky top-0 z-30 w-full border-b border-border bg-card/90 backdrop-blur overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden'>
             <SpinnerOverlay visible={model.signingOut} />
-            <div className='mx-auto flex h-14 w-full max-w-panel items-center'>
+            <div className='mx-auto flex h-16 w-full max-w-panel items-center gap-2 px-2'>
                 <div id='logo' className='flex-1 min-w-0'>
                     <PanelLink
                         destination={{ to: '/' }}
-                        className='block truncate text-xl sm:text-2xl font-header font-medium px-4 no-underline text-foreground hover:text-accent transition-colors duration-150'
+                        className='flex items-center gap-2.5 truncate px-2 no-underline text-foreground transition-colors duration-150 hover:text-primary'
                     >
                         {model.brand.logoUrl ? (
                             <img src={model.brand.logoUrl} alt={model.brand.name} className='h-8 w-auto' />
                         ) : (
-                            model.brand.name
+                            <>
+                                <span
+                                    aria-hidden
+                                    className='flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary font-header text-base font-bold text-primary-foreground'
+                                >
+                                    H
+                                </span>
+                                <span className='truncate font-header text-xl font-semibold'>
+                                    {model.brand.name === 'Pterodactyl' ? 'Hostimet' : model.brand.name}
+                                </span>
+                            </>
                         )}
                     </PanelLink>
                 </div>
-                <div className='flex h-full shrink-0 items-center justify-center'>
+                <div className='flex shrink-0 items-center justify-center gap-1'>
                     <Slot name='nav.items.before' />
                     <View name='app.search' className={navItemClass} />
                     {model.links.map((link) => (
@@ -83,6 +91,7 @@ function NavigationBar({ model }: { model: AppLayoutModel }) {
                                 aria-label={link.label}
                             >
                                 <LinkIcon link={link} user={model.user} />
+                                <span className='hidden lg:inline'>{link.label}</span>
                             </PanelLink>
                         </Tooltip>
                     ))}

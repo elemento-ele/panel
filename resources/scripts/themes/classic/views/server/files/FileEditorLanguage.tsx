@@ -3,7 +3,7 @@ import type { ViewProps } from '@/sdk/theme';
 
 export default function FileEditorLanguage({ model, className }: ViewProps<'server.files.editor.language'>) {
     return (
-        <div className={cn('w-full min-w-0 rounded-sm bg-muted sm:w-64', className)}>
+        <div className={cn('w-full min-w-0 rounded-lg bg-muted sm:w-64', className)}>
             <Select
                 value={model.language}
                 onChange={(value) => model.setLanguage(String(value))}

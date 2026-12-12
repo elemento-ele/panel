@@ -57,7 +57,7 @@ export function UploadButton({ model }: { model: FileManagerModel }) {
                         }}
                     >
                         <div className='w-full flex items-center justify-center pointer-events-none'>
-                            <div className='flex items-center space-x-4 bg-muted w-full ring-4 ring-ring/50 rounded-sm p-6 mx-10 max-w-sm'>
+                            <div className='flex items-center space-x-4 bg-muted w-full ring-4 ring-ring/50 rounded-lg p-6 mx-10 max-w-sm'>
                                 <CloudUpload className='w-10 h-10 shrink-0' />
                                 <p className='font-header flex-1 text-lg text-foreground text-center'>
                                     Drag and drop files to upload.
@@ -110,7 +110,7 @@ function UploadList({ model, onClose }: { model: FileManagerModel; onClose: () =
     return (
         <div className='space-y-2 mt-6'>
             {model.uploads.map((file) => (
-                <div key={file.id} className='flex items-center space-x-3 bg-card p-3 rounded-sm'>
+                <div key={file.id} className='flex items-center space-x-3 bg-card p-3 rounded-lg'>
                     <Tooltip content={`${Math.floor(percent(file.loaded, file.total))}%`} placement='left'>
                         <div className='shrink-0'>
                             <Progress progress={percent(file.loaded, file.total)} className='w-6 h-6' />

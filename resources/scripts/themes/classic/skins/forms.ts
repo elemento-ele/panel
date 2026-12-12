@@ -3,7 +3,7 @@ import type { CompleteSkin } from '@/sdk/theme';
 const control = {
     base: [
         'resize-none appearance-none outline-hidden w-full min-w-0',
-        'p-3 border-2 rounded-sm text-sm transition-[background-color,border-color,color,box-shadow] duration-150',
+        'p-3 border rounded-lg text-sm transition-[background-color,border-color,color,box-shadow] duration-150',
         'bg-input border-input-border hover:border-input-border text-foreground shadow-none focus:ring-0',
         'focus:shadow-md focus:border-primary focus:ring-2 focus:ring-ring/50',
         'disabled:opacity-75 read-only:cursor-text read-only:bg-muted/40',
@@ -36,7 +36,7 @@ export const fileInput = {
 export const select = {
     root: {
         base: [
-            'relative flex items-center w-full rounded-sm border text-sm transition-colors duration-150',
+            'relative flex items-center w-full rounded-lg border text-sm transition-colors duration-150',
             'bg-input border-input-border text-foreground hover:border-input-border data-popup-open:border-input-border',
             'focus-within:shadow-md focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/50',
             'data-disabled:opacity-75 data-disabled:cursor-default',
@@ -112,7 +112,7 @@ export const switchSkin = {
 
 export const label = {
     root: {
-        base: 'block text-sm font-medium uppercase text-foreground mb-1',
+        base: 'block text-sm font-medium text-foreground mb-1.5',
         variants: { light: { true: 'text-muted-foreground' } },
     },
 } satisfies CompleteSkin<'Label'>;

@@ -2,7 +2,7 @@ import type { CompleteSkin } from '@/sdk/theme';
 
 export const button = {
     root: {
-        base: 'relative inline-block rounded-sm border p-2 text-sm uppercase tracking-wide transition-colors duration-150 disabled:cursor-default disabled:opacity-50',
+        base: 'relative inline-block rounded-lg border p-2 text-sm font-medium transition-colors duration-150 disabled:cursor-default disabled:opacity-50',
         variants: {
             color: {
                 primary:

@@ -1309,6 +1309,7 @@ included: the engine converts the terminal's colours to the hex and `rgba()` its
 | Token | Role | Utilities |
 | --- | --- | --- |
 | `--background` | Page background. | `*-background` |
+| `--hostimet-auth-bg` | Hostimet sign-in shell backdrop. | — |
 | `--foreground` | Body text. | `*-foreground` |
 | `--card` | Cards, rows and raised panels. | `*-card` |
 | `--card-foreground` | Text on cards. | `*-card-foreground` |

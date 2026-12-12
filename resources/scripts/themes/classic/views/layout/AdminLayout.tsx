@@ -53,7 +53,7 @@ const itemClass = [
     'flex items-center gap-3 rounded-md px-3 py-2 text-sm no-underline',
     'text-muted-foreground transition-colors duration-150',
     'hover:bg-card hover:text-foreground active:bg-popover/80',
-    'data-[status=active]:bg-popover data-[status=active]:text-foreground',
+    'data-[status=active]:bg-primary/15 data-[status=active]:text-primary',
 ].join(' ');
 
 const extensionItemsClass = [
@@ -61,7 +61,7 @@ const extensionItemsClass = [
     '[&_a]:flex [&_a]:items-center [&_a]:gap-3 [&_a]:rounded-md [&_a]:py-2 [&_a]:pr-3 [&_a]:pl-10 [&_a]:text-sm [&_a]:no-underline',
     '[&_a]:text-muted-foreground [&_a]:transition-colors [&_a]:duration-150',
     '[&_a:hover]:bg-card [&_a:hover]:text-foreground',
-    '[&_a[data-status=active]]:bg-popover [&_a[data-status=active]]:text-foreground',
+    '[[&_a[data-status=active]]:bg-popover [&_a[data-status=active]]:text-foreground_a[data-status=active]]:bg-primary/15 [&_a[data-status=active]]:text-primary',
 ].join(' ');
 
 function ItemLabel({ item, badge }: { item: NavItem; badge: ReactNode }) {

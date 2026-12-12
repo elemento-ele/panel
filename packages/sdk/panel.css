@@ -44,7 +44,7 @@
  * extras are limited to success/warning product states and terminal-specific colours.
  */
 :root {
-    --radius: 0.5rem;
+    --radius: 0.75rem;
     --spinner-overlay-opacity: 45%;
 
     /* Layout: bridged to the `panel`, `auth` and `sidebar` container utilities (max-w-panel, w-sidebar, …). */
@@ -58,7 +58,7 @@
 
     /* Browser chrome: native widget scheme and the `<meta name="theme-color">` the SPA keeps in sync. */
     --color-scheme: light;
-    --theme-color: #0e4688;
+    --theme-color: #05080f;
 
     /* Light tokens. They are unaudited, so classic offers only its dark scheme; a theme that declares `light` uses them. */
     --background: oklch(0.975 0.005 258.3);
@@ -81,7 +81,7 @@
     --input: var(--border);
     --input-border: var(--input);
     --ring: oklch(0.714 0.143 254.6);
-    --chart-1: oklch(0.797 0.134 211.5);
+    --chart-1: #fb923c;
     --chart-2: oklch(0.852 0.199 91.936);
     --chart-3: var(--primary);
     --chart-4: oklch(0.723 0.219 149.579);
@@ -104,29 +104,29 @@
 }
 
 .dark {
-    /* DARK - Pterodactyl (the shipping theme). */
+    /* DARK - Hostimet: deep navy surfaces with an orange accent, matching hostimet site. */
     --color-scheme: dark;
-    --background: oklch(0.366 0.027 246.8);
-    --foreground: oklch(0.858 0.013 248);
-    --card: oklch(0.413 0.029 246.8);
-    --card-foreground: oklch(0.858 0.013 248);
-    --popover: oklch(0.478 0.027 246.6);
-    --popover-foreground: oklch(0.858 0.013 248);
-    --primary: oklch(0.55 0.188 259.8);
-    --primary-foreground: oklch(0.975 0.005 258.3);
-    --secondary: oklch(0.478 0.027 246.6);
-    --secondary-foreground: oklch(0.929 0.006 255);
-    --muted: oklch(0.413 0.029 246.8);
-    --muted-foreground: oklch(0.617 0.023 250);
-    --accent: oklch(0.715 0.126 215.2);
-    --accent-foreground: oklch(0.975 0.005 258.3);
+    --background: #070b14;
+    --foreground: #f1f5f9;
+    --card: #0b1220;
+    --card-foreground: #f1f5f9;
+    --popover: #101a2e;
+    --popover-foreground: #f1f5f9;
+    --primary: #f97316;
+    --primary-foreground: #ffffff;
+    --secondary: #16223a;
+    --secondary-foreground: #e2e8f0;
+    --muted: #0d1626;
+    --muted-foreground: #94a3b8;
+    --accent: #fb923c;
+    --accent-foreground: #ffffff;
     --destructive: oklch(0.637 0.237 25.331);
     --destructive-foreground: var(--primary-foreground);
-    --border: oklch(0.478 0.027 246.6);
-    --input: var(--border);
-    --input-border: var(--input);
-    --ring: oklch(0.714 0.143 254.6);
-    --chart-1: oklch(0.797 0.134 211.5);
+    --border: rgb(148 163 184 / 0.16);
+    --input: #0d1424;
+    --input-border: rgb(148 163 184 / 0.22);
+    --ring: #f97316;
+    --chart-1: #fb923c;
     --chart-2: oklch(0.852 0.199 91.936);
     --chart-3: var(--primary);
     --chart-4: oklch(0.723 0.219 149.579);
@@ -137,6 +137,7 @@
     --warning-foreground: var(--state-foreground);
     --caution: oklch(0.6 0.17 52);
     --caution-foreground: var(--primary-foreground);
+    --hostimet-auth-bg: #05080f;
 }
 
 /* Recessed surface on a card (progress tracks, code chips); --muted is identical to --card in the dark theme. */
@@ -156,17 +157,17 @@
  * independently themeable without allowing raw colours to leak into React.
  */
 :root {
-    --editor-background: #1f2430;
+    --editor-background: #0a0f1a;
     --editor-foreground: #cbccc6;
     --editor-caret: #ffcc66;
     --editor-selection: #34455a;
-    --editor-border: #2d3444;
+    --editor-border: #1e293b;
     --editor-muted: color-mix(in oklab, var(--muted-foreground) 80%, var(--foreground));
-    --editor-active-line: #272d3a;
+    --editor-active-line: #111c30;
     --editor-search-match: #5c4f1f;
     --editor-search-match-selected: #755f24;
-    --editor-tooltip: #252b38;
-    --editor-tooltip-border: #3d4657;
+    --editor-tooltip: #101a2e;
+    --editor-tooltip-border: #263449;
     --editor-panel-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.6), 0 8px 10px -6px rgb(0 0 0 / 0.6);
     --editor-dialog-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.5);
     --editor-selected-foreground: #ffffff;
@@ -224,7 +225,7 @@
 }
 
 .dark {
-    --terminal-background: oklch(0.275 0.023 248.7);
+    --terminal-background: #05080f;
 }
 
 /* Native widgets (form control popups, autofill, non-WebKit scrollbars) follow the theme. */

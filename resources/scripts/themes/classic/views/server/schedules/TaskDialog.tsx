@@ -46,7 +46,7 @@ function TaskForm({ form: config, task, onSubmit, onClose }: Omit<Props, 'open'>
     return (
         <Form form={form} className='m-0'>
             {formError && (
-                <div className='rounded-sm border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground mb-4'>
+                <div className='rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground mb-4'>
                     {formError}
                 </div>
             )}
@@ -111,7 +111,7 @@ function TaskForm({ form: config, task, onSubmit, onClose }: Omit<Props, 'open'>
                     )}
                 </form.Subscribe>
             </div>
-            <div className='mt-6 bg-card border border-border shadow-inner p-4 rounded-sm'>
+            <div className='mt-6 bg-card border border-border shadow-inner p-4 rounded-lg'>
                 <form.AppField name='continueOnFailure'>
                     {(field) => (
                         <field.SwitchField

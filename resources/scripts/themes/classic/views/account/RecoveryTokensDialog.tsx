@@ -20,7 +20,7 @@ export default function RecoveryTokensDialog({ tokens, onClose }: { tokens: read
         >
             <Dialog.Icon position='container' type='success' />
             <CopyOnClick text={tokens.join('\n')} showInNotification={false}>
-                <pre className='bg-background rounded-sm p-2 mt-6'>
+                <pre className='bg-background rounded-lg p-2 mt-6'>
                     {grouped.map((value) => (
                         <span key={value.join('_')} className='block'>
                             {value[0]}
