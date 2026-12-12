@@ -209,10 +209,16 @@ export default function SubdomainsPage() {
                 <Info className='size-5 shrink-0 text-primary' aria-hidden />
                 <span>
                     {configured
-                        ? 'Subdomains create real Cloudflare A or CNAME + SRV records pointing at your primary allocation.'
-                        : 'Subdomains are not enabled on this panel yet. An admin must configure Cloudflare DNS (token + zone) in the panel environment first — no fake DNS is created here.'}
+                        ? 'Subdomains create real Cloudflare A or CNAME + SRV records (DNS only, never proxied) pointing at the game server.'
+                        : 'Subdomains are not enabled on this panel yet. An admin must enable them in Admin → Settings → Subdomains first — no fake DNS is created here.'}
                 </span>
             </InfoStrip>
+            {(subdomains.data?.meta.warnings ?? []).map((warning) => (
+                <InfoStrip key={warning}>
+                    <Info className='size-5 shrink-0 text-primary' aria-hidden />
+                    <span>{warning}</span>
+                </InfoStrip>
+            ))}
         </ServerContentBlock>
     );
 }

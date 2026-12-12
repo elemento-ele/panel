@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { useAdminSettings } from '@/api/admin/settings/queries';
 import AdminContentBlock from '@/components/admin/AdminContentBlock';
@@ -11,7 +12,11 @@ import { httpErrorToHuman } from '@/api/http';
 import { ServerError } from '@/components/elements/ScreenBlock';
 import { Alert } from '@/components/elements/alert';
 
-type Tab = 'general' | 'mail' | 'advanced';
+type Tab = 'general' | 'mail' | 'advanced' | 'subdomains';
+
+// Code-split: only admins opening this tab download the Cloudflare form.
+const CloudflareSettingsForm = lazy(() => import('@/components/admin/settings/CloudflareSettingsForm'));
+
 type SettingsSearch = {
     tab?: string;
 };
@@ -20,12 +25,14 @@ const tabs: { key: Tab; label: string }[] = [
     { key: 'general', label: 'General' },
     { key: 'mail', label: 'Mail' },
     { key: 'advanced', label: 'Advanced' },
+    { key: 'subdomains', label: 'Subdomains' },
 ];
 
 const tabPaths = {
     general: '/panel/settings',
     mail: '/panel/settings/mail',
     advanced: '/panel/settings/advanced',
+    subdomains: '/panel/settings/subdomains',
 } as const satisfies Record<Tab, string>;
 
 const tabFromPath = (pathname: string): Tab | undefined => {
@@ -37,11 +44,15 @@ const tabFromPath = (pathname: string): Tab | undefined => {
         return 'advanced';
     }
 
+    if (pathname.endsWith('/subdomains')) {
+        return 'subdomains';
+    }
+
     return undefined;
 };
 
 const parseTab = (tab: string | undefined): Tab =>
-    tab === 'mail' || tab === 'advanced' || tab === 'general' ? tab : 'general';
+    tab === 'mail' || tab === 'advanced' || tab === 'general' || tab === 'subdomains' ? tab : 'general';
 
 export default function SettingsContainer() {
     const navigate = useNavigate();
@@ -96,6 +107,11 @@ export default function SettingsContainer() {
                     )}
                     {tab === 'mail' && <MailSettingsForm settings={settings} />}
                     {tab === 'advanced' && <AdvancedSettingsForm settings={settings} />}
+                    {tab === 'subdomains' && (
+                        <Suspense fallback={<Spinner size='large' centered />}>
+                            <CloudflareSettingsForm />
+                        </Suspense>
+                    )}
                 </div>
             ) : (
                 <Spinner size='large' centered />

@@ -3,6 +3,10 @@ import { toast } from 'sonner';
 
 import {
     adminDeleteLogoMutation,
+    adminGetCloudflareSubdomainSettingsOptions,
+    adminGetCloudflareSubdomainSettingsQueryKey,
+    adminTestCloudflareSubdomainSettingsMutation,
+    adminUpdateCloudflareSubdomainSettingsMutation,
     adminGetSettingsOptions,
     adminGetSettingsQueryKey,
     adminSendTestMailMutation,
@@ -225,3 +229,78 @@ export const useUpdateAdminAdvancedSettings = () => {
         onError: (error) => notifyHttpError(error, 'Unable to update advanced settings'),
     });
 };
+
+export interface CloudflareSettingsStatus {
+    enabled: boolean;
+    configured: boolean;
+    tokenConfigured: boolean;
+    zoneId: string | null;
+    zoneName: string | null;
+    gameTarget: string | null;
+    source: string;
+    warnings: string[];
+}
+
+const toCloudflareStatus = (data: {
+    enabled?: boolean;
+    configured?: boolean;
+    token_configured?: boolean;
+    zone_id?: string | null;
+    zone_name?: string | null;
+    game_target?: string | null;
+    source?: string;
+    warnings?: unknown[];
+}): CloudflareSettingsStatus => ({
+    enabled: data.enabled ?? false,
+    configured: data.configured ?? false,
+    tokenConfigured: data.token_configured ?? false,
+    zoneId: data.zone_id ?? null,
+    zoneName: data.zone_name ?? null,
+    gameTarget: data.game_target ?? null,
+    source: data.source ?? 'none',
+    warnings: (data.warnings ?? []) as string[],
+});
+
+export const useCloudflareSettings = () =>
+    useQuery({
+        ...adminGetCloudflareSubdomainSettingsOptions(),
+        select: toCloudflareStatus,
+    });
+
+export interface CloudflareSettingsInput {
+    enabled: boolean;
+    apiToken: string;
+    clearToken?: boolean;
+    zoneId: string;
+    zoneName: string;
+    gameTarget: string;
+}
+
+export const useUpdateCloudflareSettings = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        ...adminUpdateCloudflareSubdomainSettingsMutation(),
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: adminGetCloudflareSubdomainSettingsQueryKey() });
+            toast.success('Subdomain settings saved');
+        },
+        onError: (error) => notifyHttpError(error, 'Unable to save subdomain settings'),
+    });
+};
+
+export const cloudflareSettingsBody = (values: CloudflareSettingsInput) => ({
+    enabled: values.enabled,
+    // Blank keeps the stored token; the token is never sent back to the UI.
+    api_token: values.apiToken.trim() === '' ? undefined : values.apiToken.trim(),
+    clear_token: values.clearToken ?? false,
+    zone_id: values.zoneId.trim(),
+    zone_name: values.zoneName.trim().toLowerCase(),
+    game_target: values.gameTarget.trim().toLowerCase(),
+});
+
+export const useTestCloudflareSettings = () =>
+    useMutation({
+        ...adminTestCloudflareSubdomainSettingsMutation(),
+        onError: (error) => notifyHttpError(error, 'Cloudflare test failed'),
+    });

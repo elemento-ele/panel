@@ -2427,6 +2427,32 @@ export type AdminUpdateAdvancedSettingsRequest = {
      */
     'pterodactyl:client_features:allocations:range_end'?: number | null;
 };
+export type AdminUpdateCloudflareSubdomainSettingsRequest = {
+    /**
+     * Whether subdomains are enabled.
+     */
+    enabled?: boolean;
+    /**
+     * Cloudflare API token with DNS edit permission for the zone. Write-only.
+     */
+    api_token?: string;
+    /**
+     * Remove the stored token.
+     */
+    clear_token?: boolean;
+    /**
+     * Cloudflare zone ID.
+     */
+    zone_id?: string;
+    /**
+     * Zone name subdomains are created under.
+     */
+    zone_name?: string;
+    /**
+     * DNS-only hostname or public IP subdomains point at instead of the allocation.
+     */
+    game_target?: string;
+};
 export type AdminCreateDatabaseHostRequest = {
     /**
      * The display name. Must not be greater than 191 characters.
@@ -3857,6 +3883,24 @@ export type ClientDeleteMinecraftSubdomainRequest = {
      */
     confirm?: boolean;
 };
+export type ClientSetMinecraftJavaVersionRequest = {
+    /**
+     * Java major version: 8, 17, 21 or 25.
+     */
+    java: number;
+};
+export type ClientUploadMinecraftServerIconRequest = {
+    /**
+     * 64x64 PNG server icon, at most 256 KiB.
+     */
+    icon: Blob | File;
+};
+export type ClientSetMinecraftMotdRequest = {
+    /**
+     * MOTD text, Minecraft § formatting codes allowed.
+     */
+    motd: string;
+};
 export type ClientRenameServerRequest = {
     /**
      * The display name. Must be at least 1 character. Must not be greater than 191 characters.
@@ -4071,6 +4115,32 @@ export type AdminListEggCatalogResponseBody = {
 export type AdminExportEggResponseBody = string;
 export type AdminUploadLogoResponseBody = {
     logo?: string;
+};
+export type AdminGetCloudflareSubdomainSettingsResponseBody = {
+    enabled?: boolean;
+    configured?: boolean;
+    token_configured?: boolean;
+    zone_id?: string;
+    zone_name?: string;
+    game_target?: string;
+    source?: string;
+    warnings?: Array<unknown>;
+};
+export type AdminUpdateCloudflareSubdomainSettingsResponseBody = {
+    enabled?: boolean;
+    configured?: boolean;
+    token_configured?: boolean;
+    zone_id?: string;
+    zone_name?: string;
+    game_target?: string;
+    source?: string;
+    warnings?: Array<unknown>;
+};
+export type AdminTestCloudflareSubdomainSettingsResponseBody = {
+    ok?: boolean;
+    zone_name?: string;
+    zone_status?: string;
+    warnings?: Array<unknown>;
 };
 export type ApplicationGetNodeConfigurationResponseBody = {
     debug?: boolean;
@@ -4320,6 +4390,49 @@ export type ClientCreateMinecraftSubdomainResponseBody = {
         name?: string;
         ip?: string;
         port?: number;
+    };
+};
+export type ClientGetMinecraftJavaVersionResponseBody = {
+    data?: {
+        image?: string;
+        java?: number;
+        game_version?: string;
+        custom_image?: boolean;
+        options?: Array<{
+            java?: number;
+            image?: string;
+            warning?: string | null;
+        }>;
+    };
+};
+export type ClientSetMinecraftJavaVersionResponseBody = {
+    data?: {
+        java?: number;
+        image?: string;
+        warning?: string | null;
+    };
+};
+export type ClientGetMinecraftServerIconResponseBody = {
+    data?: {
+        exists?: boolean;
+        icon?: string;
+    };
+};
+export type ClientUploadMinecraftServerIconResponseBody = {
+    data?: {
+        exists?: boolean;
+        icon?: string;
+    };
+};
+export type ClientGetMinecraftMotdResponseBody = {
+    data?: {
+        exists?: boolean;
+        motd?: string;
+    };
+};
+export type ClientSetMinecraftMotdResponseBody = {
+    data?: {
+        motd?: string;
     };
 };
 /**
@@ -5323,6 +5436,9 @@ export type ClientInstallMinecraftWorldFromFileServerUuidPathParameter = string;
 export type ClientListMinecraftSubdomainsServerUuidPathParameter = string;
 export type ClientDeleteMinecraftSubdomainServerUuidPathParameter = string;
 export type ClientDeleteMinecraftSubdomainRecordPathParameter = string;
+export type ClientGetMinecraftJavaVersionServerUuidPathParameter = string;
+export type ClientGetMinecraftServerIconServerUuidPathParameter = string;
+export type ClientGetMinecraftMotdServerUuidPathParameter = string;
 export type ClientRenameServerServerUuidPathParameter = string;
 export type ClientReinstallServerServerUuidPathParameter = string;
 export type ClientSetServerDockerImageServerUuidPathParameter = string;
@@ -9708,6 +9824,82 @@ export type AdminUpdateAdvancedSettingsResponses = {
     204: void;
 };
 export type AdminUpdateAdvancedSettingsResponse = AdminUpdateAdvancedSettingsResponses[keyof AdminUpdateAdvancedSettingsResponses];
+export type AdminGetCloudflareSubdomainSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/settings/cloudflare';
+};
+export type AdminGetCloudflareSubdomainSettingsErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+};
+export type AdminGetCloudflareSubdomainSettingsError = AdminGetCloudflareSubdomainSettingsErrors[keyof AdminGetCloudflareSubdomainSettingsErrors];
+export type AdminGetCloudflareSubdomainSettingsResponses = {
+    /**
+     * Cloudflare settings returned.
+     */
+    200: AdminGetCloudflareSubdomainSettingsResponseBody;
+};
+export type AdminGetCloudflareSubdomainSettingsResponse = AdminGetCloudflareSubdomainSettingsResponses[keyof AdminGetCloudflareSubdomainSettingsResponses];
+export type AdminUpdateCloudflareSubdomainSettingsData = {
+    body?: AdminUpdateCloudflareSubdomainSettingsRequest;
+    path?: never;
+    query?: never;
+    url: '/api/admin/settings/cloudflare';
+};
+export type AdminUpdateCloudflareSubdomainSettingsErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type AdminUpdateCloudflareSubdomainSettingsError = AdminUpdateCloudflareSubdomainSettingsErrors[keyof AdminUpdateCloudflareSubdomainSettingsErrors];
+export type AdminUpdateCloudflareSubdomainSettingsResponses = {
+    /**
+     * Cloudflare settings updated.
+     */
+    200: AdminUpdateCloudflareSubdomainSettingsResponseBody;
+};
+export type AdminUpdateCloudflareSubdomainSettingsResponse = AdminUpdateCloudflareSubdomainSettingsResponses[keyof AdminUpdateCloudflareSubdomainSettingsResponses];
+export type AdminTestCloudflareSubdomainSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/settings/cloudflare/test';
+};
+export type AdminTestCloudflareSubdomainSettingsErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+};
+export type AdminTestCloudflareSubdomainSettingsError = AdminTestCloudflareSubdomainSettingsErrors[keyof AdminTestCloudflareSubdomainSettingsErrors];
+export type AdminTestCloudflareSubdomainSettingsResponses = {
+    /**
+     * Cloudflare connection verified.
+     */
+    200: AdminTestCloudflareSubdomainSettingsResponseBody;
+};
+export type AdminTestCloudflareSubdomainSettingsResponse = AdminTestCloudflareSubdomainSettingsResponses[keyof AdminTestCloudflareSubdomainSettingsResponses];
 export type AdminListDatabaseHostsData = {
     body?: never;
     path?: never;
@@ -15196,6 +15388,235 @@ export type ClientDeleteMinecraftSubdomainResponses = {
     204: void;
 };
 export type ClientDeleteMinecraftSubdomainResponse = ClientDeleteMinecraftSubdomainResponses[keyof ClientDeleteMinecraftSubdomainResponses];
+export type ClientGetMinecraftJavaVersionData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientGetMinecraftJavaVersionServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/java';
+};
+export type ClientGetMinecraftJavaVersionErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientGetMinecraftJavaVersionError = ClientGetMinecraftJavaVersionErrors[keyof ClientGetMinecraftJavaVersionErrors];
+export type ClientGetMinecraftJavaVersionResponses = {
+    200: ClientGetMinecraftJavaVersionResponseBody;
+};
+export type ClientGetMinecraftJavaVersionResponse = ClientGetMinecraftJavaVersionResponses[keyof ClientGetMinecraftJavaVersionResponses];
+export type ClientSetMinecraftJavaVersionData = {
+    body: ClientSetMinecraftJavaVersionRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientGetMinecraftJavaVersionServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/java';
+};
+export type ClientSetMinecraftJavaVersionErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientSetMinecraftJavaVersionError = ClientSetMinecraftJavaVersionErrors[keyof ClientSetMinecraftJavaVersionErrors];
+export type ClientSetMinecraftJavaVersionResponses = {
+    200: ClientSetMinecraftJavaVersionResponseBody;
+};
+export type ClientSetMinecraftJavaVersionResponse = ClientSetMinecraftJavaVersionResponses[keyof ClientSetMinecraftJavaVersionResponses];
+export type ClientDeleteMinecraftServerIconData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientGetMinecraftServerIconServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/icon';
+};
+export type ClientDeleteMinecraftServerIconErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+};
+export type ClientDeleteMinecraftServerIconError = ClientDeleteMinecraftServerIconErrors[keyof ClientDeleteMinecraftServerIconErrors];
+export type ClientDeleteMinecraftServerIconResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+export type ClientDeleteMinecraftServerIconResponse = ClientDeleteMinecraftServerIconResponses[keyof ClientDeleteMinecraftServerIconResponses];
+export type ClientGetMinecraftServerIconData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientGetMinecraftServerIconServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/icon';
+};
+export type ClientGetMinecraftServerIconErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+};
+export type ClientGetMinecraftServerIconError = ClientGetMinecraftServerIconErrors[keyof ClientGetMinecraftServerIconErrors];
+export type ClientGetMinecraftServerIconResponses = {
+    200: ClientGetMinecraftServerIconResponseBody;
+};
+export type ClientGetMinecraftServerIconResponse = ClientGetMinecraftServerIconResponses[keyof ClientGetMinecraftServerIconResponses];
+export type ClientUploadMinecraftServerIconData = {
+    body: ClientUploadMinecraftServerIconRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientGetMinecraftServerIconServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/icon';
+};
+export type ClientUploadMinecraftServerIconErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientUploadMinecraftServerIconError = ClientUploadMinecraftServerIconErrors[keyof ClientUploadMinecraftServerIconErrors];
+export type ClientUploadMinecraftServerIconResponses = {
+    200: ClientUploadMinecraftServerIconResponseBody;
+};
+export type ClientUploadMinecraftServerIconResponse = ClientUploadMinecraftServerIconResponses[keyof ClientUploadMinecraftServerIconResponses];
+export type ClientGetMinecraftMotdData = {
+    body?: never;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientGetMinecraftMotdServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/motd';
+};
+export type ClientGetMinecraftMotdErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+};
+export type ClientGetMinecraftMotdError = ClientGetMinecraftMotdErrors[keyof ClientGetMinecraftMotdErrors];
+export type ClientGetMinecraftMotdResponses = {
+    200: ClientGetMinecraftMotdResponseBody;
+};
+export type ClientGetMinecraftMotdResponse = ClientGetMinecraftMotdResponses[keyof ClientGetMinecraftMotdResponses];
+export type ClientSetMinecraftMotdData = {
+    body: ClientSetMinecraftMotdRequest;
+    path: {
+        /**
+         * The server UUID.
+         */
+        server_uuid: ClientGetMinecraftMotdServerUuidPathParameter;
+    };
+    query?: never;
+    url: '/api/client/servers/{server_uuid}/minecraft/motd';
+};
+export type ClientSetMinecraftMotdErrors = {
+    /**
+     * Authentication credentials were missing or invalid.
+     */
+    401: ErrorEnvelope;
+    /**
+     * The API key does not have permission to perform this action.
+     */
+    403: ErrorEnvelope;
+    /**
+     * The requested resource could not be found.
+     */
+    404: ErrorEnvelope;
+    /**
+     * The submitted data is invalid.
+     */
+    422: ValidationErrorEnvelope;
+};
+export type ClientSetMinecraftMotdError = ClientSetMinecraftMotdErrors[keyof ClientSetMinecraftMotdErrors];
+export type ClientSetMinecraftMotdResponses = {
+    200: ClientSetMinecraftMotdResponseBody;
+};
+export type ClientSetMinecraftMotdResponse = ClientSetMinecraftMotdResponses[keyof ClientSetMinecraftMotdResponses];
 export type ClientRenameServerData = {
     body: ClientRenameServerRequest;
     path: {

@@ -24,13 +24,17 @@ return [
 
     /*
     | Subdomains stay honestly disabled until an admin configures Cloudflare
-    | DNS here (server environment only — never enter the token in chat).
-    | When both values are present the Subdomains page can create real
-    | A/SRV records in that zone.
+    | DNS. The normal way is Admin → Settings → Subdomains, where the token
+    | is stored encrypted in the database and never shown again. These
+    | environment values are only a fallback when nothing is saved there
+    | (never enter the token in chat).
     */
     'cloudflare' => [
         'api_token' => env('CLOUDFLARE_DNS_API_TOKEN'),
         'zone_id' => env('CLOUDFLARE_ZONE_ID'),
         'zone_name' => env('CLOUDFLARE_ZONE_NAME'),
+        // Optional hostname/IP every subdomain points at instead of each
+        // server's primary allocation. Must be DNS only, never proxied.
+        'game_target' => env('CLOUDFLARE_GAME_TARGET'),
     ],
 ];

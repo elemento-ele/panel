@@ -52,6 +52,7 @@ use Pterodactyl\Http\Controllers\Api\Admin\Servers\ToggleInstallController;
 use Pterodactyl\Http\Controllers\Api\Admin\Servers\TransferController;
 use Pterodactyl\Http\Controllers\Api\Admin\Servers\TransferProgressController;
 use Pterodactyl\Http\Controllers\Api\Admin\Settings\AdvancedController;
+use Pterodactyl\Http\Controllers\Api\Admin\Settings\CloudflareSettingsController;
 use Pterodactyl\Http\Controllers\Api\Admin\Settings\GeneralController;
 use Pterodactyl\Http\Controllers\Api\Admin\Settings\LogoController;
 use Pterodactyl\Http\Controllers\Api\Admin\Settings\MailController;
@@ -434,6 +435,13 @@ Route::prefix('/settings')->name('api.admin.settings')->group(function (): void 
     Route::put('/mail', MailController::class)->name('.mail');
     Route::post('/mail/test', TestMailController::class)->name('.mail.test');
     Route::put('/advanced', AdvancedController::class)->name('.advanced');
+    // Cloudflare DNS (subdomains): token is write-only, stored encrypted.
+    Route::get('/cloudflare', [CloudflareSettingsController::class, 'index'])->name('.cloudflare');
+    // Writing/testing the token requires a real admin session, not an API key.
+    Route::middleware(RequireSessionAuthentication::class)->group(function (): void {
+        Route::put('/cloudflare', [CloudflareSettingsController::class, 'update'])->name('.cloudflare.update');
+        Route::post('/cloudflare/test', [CloudflareSettingsController::class, 'test'])->name('.cloudflare.test');
+    });
 });
 
 /*

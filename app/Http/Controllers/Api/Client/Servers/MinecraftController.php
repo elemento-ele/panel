@@ -5,21 +5,32 @@ declare(strict_types=1);
 namespace Pterodactyl\Http\Controllers\Api\Client\Servers;
 
 use Illuminate\Http\JsonResponse;
+use Knuckles\Scribe\Attributes\BodyParam;
 use Knuckles\Scribe\Attributes\Endpoint;
 use Knuckles\Scribe\Attributes\Group;
 use Knuckles\Scribe\Attributes\QueryParam;
 use Knuckles\Scribe\Attributes\Response as ScribeResponse;
 use Knuckles\Scribe\Attributes\Subgroup;
 use Knuckles\Scribe\Attributes\UrlParam;
+use Pterodactyl\Contracts\Servers\UpdatesServerDockerImage;
 use Pterodactyl\Facades\Activity;
 use Pterodactyl\Http\Controllers\Api\Client\ClientApiController;
+use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftIconDeleteRequest;
+use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftIconReadRequest;
+use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftIconWriteRequest;
 use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftInstallRequest;
+use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftJavaRequest;
+use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftMotdReadRequest;
+use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftMotdWriteRequest;
 use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftReadRequest;
 use Pterodactyl\Jobs\InstallMinecraftSoftwareJob;
 use Pterodactyl\Models\Server;
 use Pterodactyl\Services\Minecraft\CatalogInstaller;
+use Pterodactyl\Services\Minecraft\JavaImages;
 use Pterodactyl\Services\Minecraft\MinecraftInstaller;
 use Pterodactyl\Services\Minecraft\ModrinthClient;
+use Pterodactyl\Services\Minecraft\ServerIcon;
+use Pterodactyl\Services\Minecraft\ServerProperties;
 use Pterodactyl\Services\Minecraft\SoftwareCatalog;
 use Pterodactyl\Services\Minecraft\SoftwareInstallStatus;
 use Pterodactyl\Services\Minecraft\SubdomainService;
@@ -40,6 +51,7 @@ class MinecraftController extends ClientApiController
         private CatalogInstaller $catalog,
         private MinecraftInstaller $installer,
         private SubdomainService $subdomains,
+        private UpdatesServerDockerImage $dockerImage,
     ) {}
 
     /** Software list with honest availability + the server's current jar. */
@@ -322,6 +334,7 @@ class MinecraftController extends ClientApiController
             'meta' => [
                 'configured' => $this->subdomains->configured(),
                 'zone_name' => $this->subdomains->zoneName(),
+                'warnings' => $this->subdomains->warnings(),
             ],
         ]);
     }
@@ -346,6 +359,130 @@ class MinecraftController extends ClientApiController
         $this->subdomains->delete($record);
 
         return new JsonResponse([], 204);
+    }
+
+    /** Java version switcher state: current image + the standard yolks. */
+    #[Endpoint('Get Minecraft Java version', 'Returns the current Docker image Java version and the selectable Java yolks with compatibility warnings.')]
+    #[ScribeResponse(['data' => ['image' => 'ghcr.io/pterodactyl/yolks:java_21', 'java' => 21, 'game_version' => '1.21.4', 'custom_image' => false, 'options' => [['java' => 21, 'image' => 'ghcr.io/pterodactyl/yolks:java_21', 'warning' => null]]]], status: 200)]
+    public function javaIndex(MinecraftJavaRequest $request, Server $server): JsonResponse
+    {
+        $gameVersion = $this->installer->variable($server, 'MINECRAFT_VERSION');
+
+        return new JsonResponse(['data' => [
+            'image' => $server->image,
+            'java' => MinecraftInstaller::javaFromImage($server->image ?? null),
+            'game_version' => $gameVersion,
+            'custom_image' => $this->hasCustomImage($server),
+            'options' => JavaImages::options($gameVersion),
+        ]]);
+    }
+
+    /** Switch the server Docker image to another standard Java yolk. */
+    #[Endpoint('Set Minecraft Java version', 'Updates the server Docker image to the chosen standard Java yolk. Takes effect on next start.')]
+    #[BodyParam('java', 'integer', 'Java major version: 8, 17, 21 or 25.', required: true, example: 21)]
+    #[ScribeResponse(['data' => ['java' => 21, 'image' => 'ghcr.io/pterodactyl/yolks:java_21', 'warning' => null]], status: 200)]
+    public function javaUpdate(MinecraftJavaRequest $request, Server $server): JsonResponse
+    {
+        $java = $request->integer('java');
+        throw_if($java === 0, HttpException::class, 422, 'Choose Java 8, 17, 21 or 25.');
+        throw_if($this->hasCustomImage($server), HttpException::class, 400, "This server's Docker image has been manually set by an administrator and cannot be changed here.");
+
+        $image = JavaImages::imageFor($java);
+        $this->dockerImage->update($server, $image);
+
+        return new JsonResponse(['data' => [
+            'java' => $java,
+            'image' => $image,
+            'warning' => JavaImages::warningFor($java, $this->installer->variable($server, 'MINECRAFT_VERSION')),
+        ]]);
+    }
+
+    /** Current server-icon.png preview, when a valid one exists on Wings. */
+    #[Endpoint('Get Minecraft server icon', 'Returns the current 64x64 server-icon.png as a data URI when one exists.')]
+    #[ScribeResponse(['data' => ['exists' => true, 'icon' => 'data:image/png;base64,iVBORw0KGgo=']], status: 200)]
+    public function iconIndex(MinecraftIconReadRequest $request, Server $server): JsonResponse
+    {
+        $bytes = $this->installer->readFile($server, '/server-icon.png');
+        $exists = $bytes !== null && ServerIcon::isValid($bytes);
+
+        return new JsonResponse(['data' => [
+            'exists' => $exists,
+            'icon' => $exists ? 'data:image/png;base64,'.base64_encode((string) $bytes) : null,
+        ]]);
+    }
+
+    /** Upload a 64x64 PNG server icon (browser resizes; server validates). */
+    #[Endpoint('Upload Minecraft server icon', 'Validates a 64x64 PNG and writes it as server-icon.png on Wings.')]
+    #[BodyParam('icon', 'file', '64x64 PNG server icon, at most 256 KiB.', required: true)]
+    #[ScribeResponse(['data' => ['exists' => true, 'icon' => 'data:image/png;base64,iVBORw0KGgo=']], status: 200)]
+    public function iconStore(MinecraftIconWriteRequest $request, Server $server): JsonResponse
+    {
+        $file = $request->file('icon');
+        throw_if($file === null, HttpException::class, 422, 'Choose an image first.');
+        $bytes = (string) file_get_contents($file->getRealPath());
+        ServerIcon::assertValid($bytes);
+
+        $this->installer->writeFile($server, '/server-icon.png', $bytes);
+
+        Activity::event('server:minecraft.icon-upload')->subject($server)->log();
+
+        return new JsonResponse(['data' => [
+            'exists' => true,
+            'icon' => 'data:image/png;base64,'.base64_encode($bytes),
+        ]]);
+    }
+
+    #[Endpoint('Delete Minecraft server icon', 'Deletes server-icon.png from Wings.')]
+    #[ScribeResponse(status: 204, description: 'Deleted.')]
+    public function iconDelete(MinecraftIconDeleteRequest $request, Server $server): JsonResponse
+    {
+        $this->installer->deleteFiles($server, '/', ['server-icon.png']);
+
+        Activity::event('server:minecraft.icon-delete')->subject($server)->log();
+
+        return new JsonResponse([], 204);
+    }
+
+    /** Current MOTD from the real server.properties. */
+    #[Endpoint('Get Minecraft MOTD', 'Returns the motd value from server.properties with formatting codes decoded.')]
+    #[ScribeResponse(['data' => ['exists' => true, 'motd' => '§aWelcome']], status: 200)]
+    public function motdIndex(MinecraftMotdReadRequest $request, Server $server): JsonResponse
+    {
+        $content = $this->installer->readFile($server, '/server.properties');
+
+        return new JsonResponse(['data' => [
+            'exists' => $content !== null,
+            'motd' => $content === null ? null : (ServerProperties::get($content, 'motd') ?? ''),
+        ]]);
+    }
+
+    /** Write the MOTD back, preserving every other properties line. */
+    #[Endpoint('Set Minecraft MOTD', 'Updates only the motd line in server.properties, preserving all other lines. Restart to apply.')]
+    #[BodyParam('motd', 'string', 'MOTD text, Minecraft § formatting codes allowed.', required: true, example: '§aWelcome')]
+    #[ScribeResponse(['data' => ['motd' => '§aWelcome']], status: 200)]
+    public function motdUpdate(MinecraftMotdWriteRequest $request, Server $server): JsonResponse
+    {
+        $content = $this->installer->readFile($server, '/server.properties');
+        throw_if($content === null, HttpException::class, 422, 'No server.properties file yet. Start the server once to create it, then set the MOTD.');
+
+        $motd = $request->string('motd')->toString();
+        $this->installer->writeFile($server, '/server.properties', ServerProperties::set((string) $content, 'motd', $motd));
+
+        Activity::event('server:minecraft.motd-update')->subject($server)->log();
+
+        return new JsonResponse(['data' => ['motd' => $motd]]);
+    }
+
+    /** A manually-set non-Java image stays locked, like the Startup page. */
+    private function hasCustomImage(Server $server): bool
+    {
+        $image = (string) ($server->image ?? '');
+        if (in_array($image, JavaImages::IMAGES, true) || MinecraftInstaller::javaFromImage($image) !== null) {
+            return false;
+        }
+        $eggImages = $server->egg->docker_images ?? [];
+
+        return ! in_array($image, array_values($eggImages), true);
     }
 
     /** @return list<string> */

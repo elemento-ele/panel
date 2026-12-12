@@ -10,24 +10,34 @@ use Pterodactyl\Models\Server;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * Real subdomains via the Cloudflare DNS API. Inert until an admin sets
- * CLOUDFLARE_DNS_API_TOKEN + CLOUDFLARE_ZONE_ID + CLOUDFLARE_ZONE_NAME in the
- * panel environment; the UI shows an honest disabled state until then.
+ * Real subdomains via the Cloudflare DNS API. Inert until an admin enables
+ * them in Admin → Settings → Subdomains (token stored encrypted in the
+ * database) or sets the CLOUDFLARE_* environment fallback; the UI shows an
+ * honest disabled state until then.
  */
 class SubdomainService
 {
+    private CloudflareSettings $settings;
+
+    public function __construct(?CloudflareSettings $settings = null)
+    {
+        $this->settings = $settings ?? new CloudflareSettings;
+    }
+
     public function configured(): bool
     {
-        return filled(config('minecraft.cloudflare.api_token'))
-            && filled(config('minecraft.cloudflare.zone_id'))
-            && filled(config('minecraft.cloudflare.zone_name'));
+        return $this->settings->configured();
     }
 
     public function zoneName(): ?string
     {
-        $zone = config('minecraft.cloudflare.zone_name');
+        return $this->settings->effective()['zone_name'];
+    }
 
-        return is_string($zone) && $zone !== '' ? $zone : null;
+    /** @return list<string> */
+    public function warnings(): array
+    {
+        return $this->settings->publicStatus()['warnings'];
     }
 
     /**
@@ -42,6 +52,10 @@ class SubdomainService
         }
 
         $ips = $this->allocationIps($server);
+        $gameTarget = $this->settings->effective()['game_target'];
+        if ($gameTarget !== null) {
+            $ips[] = $gameTarget;
+        }
         $records = [];
         foreach (['A', 'CNAME', 'SRV'] as $type) {
             foreach ($this->cloudflare('GET', '/dns_records', ['type' => $type, 'per_page' => 100]) as $record) {
@@ -84,7 +98,13 @@ class SubdomainService
 
         $fqdn = $label.'.'.$this->zoneName();
         $port = (int) $allocation->port;
-        [$type, $target] = $this->dnsTarget((string) $allocation->ip, (string) ($allocation->ip_alias ?? ''));
+        $gameTarget = $this->settings->effective()['game_target'];
+        // An admin game-target override (a DNS-only hostname or public IP
+        // that really reaches the game server) wins over the allocation,
+        // which may be a bind-only address or a tunnel hostname.
+        [$type, $target] = $gameTarget !== null
+            ? $this->dnsTarget($gameTarget, '')
+            : $this->dnsTarget((string) $allocation->ip, (string) ($allocation->ip_alias ?? ''));
 
         $this->cloudflare('POST', '/dns_records', [], [
             'type' => $type, 'name' => $fqdn, 'content' => $target, 'ttl' => 300, 'proxied' => false,
@@ -99,6 +119,12 @@ class SubdomainService
         return ['name' => $fqdn, 'ip' => $target, 'port' => $port, 'type' => $type];
     }
 
+    public function delete(string $recordId): void
+    {
+        throw_unless($this->configured(), HttpException::class, 409, 'Subdomains are not enabled on this panel yet.');
+        $this->cloudflare('DELETE', '/dns_records/'.rawurlencode($recordId));
+    }
+
     /**
      * The DNS record that can honestly point at this allocation.
      *
@@ -107,11 +133,15 @@ class SubdomainService
     private function dnsTarget(string $ip, string $alias): array
     {
         $alias = rtrim(trim($alias), '.');
-        $ip = trim($ip);
+        $ip = rtrim(trim($ip), '.');
+
+        if ($alias === '' && $this->settings->isHostname($ip)) {
+            return ['CNAME', mb_strtolower($ip)];
+        }
 
         if ($alias !== '' && filter_var($alias, FILTER_VALIDATE_IP) === false
             && preg_match('/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i', $alias) === 1) {
-            return ['CNAME', strtolower($alias)];
+            return ['CNAME', mb_strtolower($alias)];
         }
 
         foreach ([$alias, $ip] as $candidate) {
@@ -122,12 +152,6 @@ class SubdomainService
         }
 
         throw new HttpException(422, 'This server\'s primary allocation ('.($ip !== '' ? $ip : 'no IP').') is not a public address a subdomain can point at. Give the allocation a public IPv4 address or a DNS hostname alias first.');
-    }
-
-    public function delete(string $recordId): void
-    {
-        throw_unless($this->configured(), HttpException::class, 409, 'Subdomains are not enabled on this panel yet.');
-        $this->cloudflare('DELETE', '/dns_records/'.rawurlencode($recordId));
     }
 
     /** @return list<string> */
@@ -151,11 +175,12 @@ class SubdomainService
      */
     private function cloudflare(string $method, string $path, array $query = [], array $body = []): array
     {
-        $url = 'https://api.cloudflare.com/client/v4/zones/'.config('minecraft.cloudflare.zone_id').$path;
+        $config = $this->settings->effective();
+        $url = 'https://api.cloudflare.com/client/v4/zones/'.$config['zone_id'].$path;
 
         try {
             $request = Http::acceptJson()
-                ->withToken((string) config('minecraft.cloudflare.api_token'))
+                ->withToken((string) $config['api_token'])
                 ->connectTimeout(5)->timeout(20);
             $response = $method === 'GET'
                 ? $request->get($url, $query)
