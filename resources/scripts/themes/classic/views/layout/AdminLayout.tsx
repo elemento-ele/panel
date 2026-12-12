@@ -53,8 +53,7 @@ const itemClass = [
     'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium no-underline',
     'text-muted-foreground transition-colors duration-150',
     'hover:bg-popover/70 hover:text-foreground active:bg-popover/80',
-    'data-[status=active]:bg-[linear-gradient(90deg,rgb(255_122_26/0.32),rgb(255_122_26/0.12))]',
-    'data-[status=active]:text-white data-[status=active]:shadow-[inset_2px_0_0_#ff7a1a]',
+    'hostimet-nav-item',
 ].join(' ');
 
 const extensionItemsClass = [

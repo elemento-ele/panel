@@ -1,7 +1,7 @@
 import { SquareTerminal } from 'lucide-react';
 import { Alert, ServerContentBlock } from '@/sdk';
 import { Slot, View, type ServerConsoleModel, type ViewProps } from '@/sdk/theme';
-import { HostimetHeading } from '@/components/elements/Hostimet';
+import { HostimetHeading } from '../../shared/Hostimet';
 
 const notices = {
     maintenance: 'The node of this server is currently under maintenance and all actions are unavailable.',

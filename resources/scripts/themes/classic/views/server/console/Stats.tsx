@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Clock, CloudDownload, CloudUpload, Cpu, Database, MemoryStick, Wifi, type LucideIcon } from 'lucide-react';
 import { bytesToString, cn, CopyOnClick, Icon } from '@/sdk';
 import type { ServerRunState, ServerStatMetric, ViewProps } from '@/sdk/theme';
-import { glassCard, glassPanel } from '@/components/elements/Hostimet';
+import { glassCard, glassPanel } from '../../shared/Hostimet';
 
 /** "1d 2h 3m", or "2h 3m 4s" under a day. */
 function UptimeDuration({ seconds }: { seconds: number }) {
@@ -38,12 +38,13 @@ function Uptime({ state, uptime }: { state: ServerRunState | null; uptime: numbe
     return state.charAt(0).toUpperCase() + state.slice(1);
 }
 
-const barClass = (metric: ServerStatMetric) =>
-    metric.alarm === 'danger'
-        ? 'bg-destructive'
-        : metric.alarm === 'warning'
-          ? 'bg-warning'
-          : 'bg-[linear-gradient(90deg,#ff7a1a,#ffa03d)]';
+const barClass = (metric: ServerStatMetric) => {
+    if (metric.alarm === 'danger') {
+        return 'bg-destructive';
+    }
+
+    return metric.alarm === 'warning' ? 'bg-warning' : 'hostimet-gradient-bar';
+};
 
 interface UsageCardProps {
     icon: LucideIcon;
@@ -68,7 +69,7 @@ function UsageCard({ icon, label, value, limit, percent, metric, unavailable = f
                         <span className='text-sm font-medium text-muted-foreground'>{limit}</span>
                     </p>
                 </div>
-                <span className='flex size-12 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(180deg,#ffa03d,#ff7a1a)] text-white shadow-[0_10px_28px_rgb(255_122_26/0.35)] [&_svg]:size-6'>
+                <span className='flex size-12 shrink-0 items-center justify-center rounded-xl hostimet-gradient text-foreground hostimet-shadow-orange [&_svg]:size-6'>
                     <Icon icon={icon} aria-hidden />
                 </span>
             </div>
@@ -111,6 +112,9 @@ export default function Stats({ model, className }: ViewProps<'server.stats'>) {
     const offline = model.state === 'offline';
     const address = model.address ?? 'n/a';
     const { cpu, memory, disk } = model;
+    // Unlimited CPU is a percent of one core, so the value itself fills the bar.
+    const cpuPercent = cpu.limit ? percentOf(cpu) : cpu.value;
+    const shownCpuPercent = offline ? 0 : cpuPercent;
 
     return (
         <div className={className}>
@@ -120,8 +124,7 @@ export default function Stats({ model, className }: ViewProps<'server.stats'>) {
                     label='CPU Usage:'
                     value={offline ? 'Offline' : `${cpu.value.toFixed(2)}%`}
                     limit={offline ? '' : limitLabel(cpu.limit ? `${cpu.limit}%` : null)}
-                    // Unlimited CPU is a percent of one core, so the value itself fills the bar.
-                    percent={offline ? 0 : cpu.limit ? percentOf(cpu) : cpu.value}
+                    percent={shownCpuPercent}
                     metric={cpu}
                     unavailable={offline}
                 />

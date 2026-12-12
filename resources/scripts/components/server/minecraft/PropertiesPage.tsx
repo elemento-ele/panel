@@ -73,7 +73,7 @@ export default function PropertiesPage() {
             <div className={glassCard}>
                 <div className='flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4'>
                     <div>
-                        <p className='flex items-center gap-2.5 font-semibold text-white'>
+                        <p className='flex items-center gap-2.5 font-semibold text-foreground'>
                             <FileText className='size-4 text-primary' aria-hidden /> Server Properties
                         </p>
                         <p className='mt-1 text-sm text-muted-foreground'>Edit your server.properties file.</p>
@@ -98,15 +98,17 @@ export default function PropertiesPage() {
                         />
                     </label>
                 </div>
-                {content.isLoading ? (
+                {content.isLoading && (
                     <div className='py-10'>
                         <Spinner centered size='large' />
                     </div>
-                ) : content.isError ? (
+                )}
+                {!content.isLoading && content.isError && (
                     <p className='px-5 py-10 text-center text-sm text-muted-foreground'>
                         No server.properties file found on this server yet. Start the server once to create it.
                     </p>
-                ) : (
+                )}
+                {!content.isLoading && !content.isError && (
                     <div className='grid gap-x-10 gap-y-5 px-5 py-5 md:grid-cols-2'>
                         {shown.map((property) => {
                             const value = drafts[property.key] ?? property.value;
@@ -114,7 +116,7 @@ export default function PropertiesPage() {
 
                             return (
                                 <div key={property.key}>
-                                    <p className='text-sm font-semibold text-white'>{label(property.key)}</p>
+                                    <p className='text-sm font-semibold text-foreground'>{label(property.key)}</p>
                                     {boolean ? (
                                         <div className='mt-1.5 flex items-center gap-2.5'>
                                             <button
@@ -131,13 +133,13 @@ export default function PropertiesPage() {
                                                 className={cn(
                                                     'relative h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-150',
                                                     value === 'true'
-                                                        ? 'border-primary/60 bg-[linear-gradient(180deg,#ffa03d,#ff7a1a)]'
+                                                        ? 'border-primary/60 hostimet-gradient'
                                                         : 'border-input-border bg-input'
                                                 )}
                                             >
                                                 <span
                                                     className={cn(
-                                                        'absolute top-1/2 size-4.5 -translate-y-1/2 rounded-full bg-white transition-[left] duration-150',
+                                                        'absolute top-1/2 size-4.5 -translate-y-1/2 rounded-full bg-foreground transition-[left] duration-150',
                                                         value === 'true' ? 'left-[calc(100%-1.375rem)]' : 'left-0.5'
                                                     )}
                                                 />
@@ -171,7 +173,7 @@ export default function PropertiesPage() {
             <InfoStrip>
                 <Info className='size-5 shrink-0 text-primary' aria-hidden />
                 <span>
-                    <strong className='text-white'>Restart your server</strong> after saving properties.
+                    <strong className='text-foreground'>Restart your server</strong> after saving properties.
                 </span>
             </InfoStrip>
         </ServerContentBlock>

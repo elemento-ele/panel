@@ -37,6 +37,7 @@ import {
     type NavItem,
     type ViewProps,
 } from '@/sdk/theme';
+import { HostimetServerStateContext } from '../shared/Hostimet';
 
 /**
  * Hostimet shell: dark glass left sidebar (logo, server block with power buttons,
@@ -69,8 +70,7 @@ const itemClass = [
     'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium no-underline',
     'text-muted-foreground transition-colors duration-150',
     'hover:bg-popover/70 hover:text-foreground active:bg-popover/80',
-    'data-[status=active]:bg-[linear-gradient(90deg,rgb(255_122_26/0.32),rgb(255_122_26/0.12))]',
-    'data-[status=active]:text-white data-[status=active]:shadow-[inset_2px_0_0_#ff7a1a]',
+    'hostimet-nav-item',
 ].join(' ');
 
 const schemeLabels = { dark: 'Dark', light: 'Light' } as const;
@@ -87,16 +87,16 @@ function Logo({ model }: { model: AppLayoutModel }) {
                 <>
                     <span
                         aria-hidden
-                        className='flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/50 bg-[linear-gradient(180deg,rgb(255_160_61/0.4),rgb(255_122_26/0.15))] font-header text-base font-bold text-primary'
+                        className='flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/50 hostimet-gradient-soft font-header text-base font-bold text-primary'
                     >
                         H
                     </span>
                     <span className='min-w-0'>
-                        <span className='block truncate font-header text-lg font-bold leading-tight text-white'>
+                        <span className='block truncate font-header text-lg font-bold leading-tight text-foreground'>
                             {name.slice(0, split)}
                             <span className='text-primary'>{name.slice(split)}</span>
                         </span>
-                        <span className='block text-[8px] font-semibold uppercase tracking-[0.32em] text-muted-foreground'>
+                        <span className='hostimet-tagline block font-semibold uppercase text-muted-foreground'>
                             Game and cloud hosting
                         </span>
                     </span>
@@ -136,7 +136,7 @@ function GroupedNav({ items, label }: { items: readonly NavItem[]; label: string
             {groups.map((group) => (
                 <div key={group.name ?? ''} className='flex flex-col gap-0.5'>
                     {group.name && (
-                        <p className='px-3 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[0.28em] text-muted-foreground/80'>
+                        <p className='hostimet-nav-section px-3 pb-1 pt-4 font-bold uppercase text-muted-foreground/80'>
                             {group.name}
                         </p>
                     )}
@@ -154,12 +154,12 @@ function GroupedNav({ items, label }: { items: readonly NavItem[]; label: string
 }
 
 function AppLinks({ model, only }: { model: AppLayoutModel; only?: AppLayoutLink['id'][] }) {
-    const labels: Record<AppLayoutLink['id'], string> = {
+    const labels = {
         dashboard: 'Servers',
         admin: 'Admin',
         account: 'Account',
     };
-    const glyphs: Record<AppLayoutLink['id'], LucideIcon> = {
+    const glyphs = {
         dashboard: Server,
         admin: UserCog,
         account: UserRound,
@@ -190,7 +190,7 @@ function ServerBlock({ area }: { area: Extract<AppArea, { kind: 'server' }> }) {
 
     return (
         <div className='border-b border-border px-2 pb-4'>
-            <p className='flex items-center gap-2 truncate text-base font-bold text-white'>
+            <p className='flex items-center gap-2 truncate text-base font-bold text-foreground'>
                 {area.name}
                 <span
                     aria-label={online ? 'Online' : 'Offline'}
@@ -278,7 +278,7 @@ function AccountFooter({ model }: { model: AppLayoutModel }) {
                     <Avatar name={model.user.uuid} image={model.user.avatar} />
                 </span>
                 <span className='min-w-0 flex-1'>
-                    <span className='block truncate text-sm font-semibold text-white'>{model.user.username}</span>
+                    <span className='block truncate text-sm font-semibold text-foreground'>{model.user.username}</span>
                     <span className='block truncate text-xs text-muted-foreground'>
                         {model.user.rootAdmin ? 'Administrator' : model.user.email}
                     </span>
@@ -342,7 +342,11 @@ export default function AppLayout({ model, className, children }: ViewProps<'lay
                         </div>
                     </div>
                 </div>
-                <Main>{children}</Main>
+                <Main>
+                    <HostimetServerStateContext.Provider value={model.area.kind === 'server' ? model.area.state : null}>
+                        {children}
+                    </HostimetServerStateContext.Provider>
+                </Main>
             </div>
         </div>
     );

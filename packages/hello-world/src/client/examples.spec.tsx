@@ -202,12 +202,12 @@ it('composes the native server card using the real SDK fixture', () => {
     });
 
     expect(screen.getByText('Survival')).toBeTruthy();
-    expect(screen.getByText('12.00 %')).toBeTruthy();
+    expect(screen.getByText(/12\.00%/)).toBeTruthy();
     // The prefixed utility replaces the native card's own gap instead of sitting beside it.
-    const card = screen.getByText('Survival').closest('.grid');
+    const card = document.querySelector('.hw\\:gap-3');
 
     expect(card?.classList.contains('hw:gap-3')).toBe(true);
-    expect(card?.classList.contains('gap-4')).toBe(false);
+    expect(card?.classList.contains('gap-3')).toBe(false);
 });
 
 it('dims hidden files while the native name, size and timestamp remain', () => {

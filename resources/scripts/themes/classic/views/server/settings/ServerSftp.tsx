@@ -1,7 +1,7 @@
 import { Server } from 'lucide-react';
 import { Card, CopyOnClick, Input, ip, Label } from '@/sdk';
 import type { ViewProps } from '@/sdk/theme';
-import { darkButton } from '@/components/elements/Hostimet';
+import { darkButton } from '../../shared/Hostimet';
 
 export default function ServerSftp({ model, className }: ViewProps<'server.sftp'>) {
     if (!model.allowed) {

@@ -19,7 +19,7 @@ import {
     type ActivityScope,
 } from '@/sdk';
 import type { ViewProps } from '@/sdk/theme';
-import { darkButton, glassCard } from '@/components/elements/Hostimet';
+import { darkButton, glassCard } from '../shared/Hostimet';
 import ActivityLogEntry from './ActivityLogEntry';
 import { activityGridClass } from './grid';
 

@@ -65,7 +65,7 @@ export default function ActivityLogEntry({ entry }: { entry: ActivityEntry }) {
                 ) : (
                     <span
                         aria-hidden
-                        className='flex size-9 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(180deg,#ffa03d,#ff7a1a)] text-sm font-bold text-white shadow-[0_8px_20px_rgb(255_122_26/0.35)]'
+                        className='flex size-9 shrink-0 items-center justify-center rounded-full hostimet-gradient text-sm font-bold text-foreground hostimet-shadow-button'
                     >
                         {username.charAt(0).toUpperCase()}
                     </span>

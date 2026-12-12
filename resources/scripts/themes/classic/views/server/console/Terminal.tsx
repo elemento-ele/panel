@@ -2,7 +2,7 @@ import type { KeyboardEvent } from 'react';
 import { ArrowRight, ChevronsDown, ChevronsRight } from 'lucide-react';
 import { Button, cn, SpinnerOverlay } from '@/sdk';
 import type { ServerConsoleCommand, ViewProps } from '@/sdk/theme';
-import { glassCard, orangeButton } from '@/components/elements/Hostimet';
+import { glassCard, orangeButton } from '../../shared/Hostimet';
 
 function onCommandKey(command: ServerConsoleCommand, event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'ArrowUp') {

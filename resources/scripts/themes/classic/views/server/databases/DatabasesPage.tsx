@@ -1,7 +1,7 @@
 import { Database } from 'lucide-react';
 import { ServerContentBlock } from '@/sdk';
 import { View, type ViewProps } from '@/sdk/theme';
-import { HostimetHeading } from '@/components/elements/Hostimet';
+import { HostimetHeading } from '../../shared/Hostimet';
 import PageStatus from '../../shared/PageStatus';
 
 export default function DatabasesPage({ model, className }: ViewProps<'page.server.databases'>) {

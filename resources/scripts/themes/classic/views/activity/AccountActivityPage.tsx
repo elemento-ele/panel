@@ -1,7 +1,7 @@
 import { Activity } from 'lucide-react';
 import { PageContentBlock } from '@/sdk';
 import { View, type ViewProps } from '@/sdk/theme';
-import { HostimetHeading } from '@/components/elements/Hostimet';
+import { HostimetHeading } from '../shared/Hostimet';
 
 export default function AccountActivityPage({ className }: ViewProps<'page.account.activity'>) {
     return (

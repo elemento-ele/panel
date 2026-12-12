@@ -1,6 +1,6 @@
 import { cn } from '@/sdk';
 import { View, type ViewProps } from '@/sdk/theme';
-import { glassCard } from '@/components/elements/Hostimet';
+import { glassCard } from '../../shared/Hostimet';
 import { FileSearchProvider } from './FileSearch';
 
 /** The browser's pieces are views of their own, so a theme replaces one and keeps the others. */

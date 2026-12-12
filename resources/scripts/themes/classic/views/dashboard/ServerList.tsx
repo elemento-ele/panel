@@ -96,7 +96,7 @@ export default function ServerList({ model, className }: ViewProps<'dashboard.se
                             onChange={() => model.actions.setScope(others ? 'mine' : 'others')}
                             label={others ? "Showing others' servers" : 'Showing your servers'}
                             controlPosition='end'
-                            className='gap-3 [&_[data-part=label]]:text-[11px] [&_[data-part=label]]:font-semibold [&_[data-part=label]]:tracking-[0.22em] [&_[data-part=label]]:text-muted-foreground [&_[data-part=label]]:uppercase'
+                            className='gap-3 [&_[data-part=label]]:text-xs [&_[data-part=label]]:font-semibold [&_[data-part=label]]:tracking-[0.22em] [&_[data-part=label]]:text-muted-foreground [&_[data-part=label]]:uppercase'
                         />
                     )}
                 </div>

@@ -106,7 +106,7 @@ export default function OverviewContainer() {
                             'group block p-5 no-underline transition-[border-color,background-color] duration-150 hover:border-primary/50 hover:bg-popover/70'
                         )}
                     >
-                        <span className='flex size-11 items-center justify-center rounded-xl border border-primary/50 bg-[linear-gradient(180deg,rgb(255_160_61/0.35),rgb(255_122_26/0.18))] text-primary shadow-[0_10px_28px_rgb(255_122_26/0.25)] transition-[filter] duration-150 group-hover:brightness-110 [&_svg]:size-5'>
+                        <span className='flex size-11 items-center justify-center rounded-xl border border-primary/50 hostimet-gradient-soft text-primary hostimet-shadow-chip transition-[filter] duration-150 group-hover:brightness-110 [&_svg]:size-5'>
                             <Icon icon={s.icon} aria-hidden />
                         </span>
                         <p className='mt-4 text-base font-semibold text-foreground'>{s.label}</p>

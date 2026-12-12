@@ -27,6 +27,7 @@ export default function Power({ model, className }: ViewProps<'server.power'>) {
                             className={startClass}
                         >
                             <Icon icon={Play} aria-hidden />
+                            <span className='sr-only'>Start</span>
                         </button>
                     )}
                     {permissions.restart && (
@@ -39,6 +40,7 @@ export default function Power({ model, className }: ViewProps<'server.power'>) {
                             className={restartClass}
                         >
                             <Icon icon={RotateCw} aria-hidden />
+                            <span className='sr-only'>Restart</span>
                         </button>
                     )}
                     {permissions.stop &&
@@ -58,6 +60,7 @@ export default function Power({ model, className }: ViewProps<'server.power'>) {
                                         className={stopClass}
                                     >
                                         <Icon icon={PowerIcon} aria-hidden />
+                                        <span className='sr-only'>Kill</span>
                                     </button>
                                 )}
                                 onConfirmed={(_event, close) => {
@@ -77,6 +80,7 @@ export default function Power({ model, className }: ViewProps<'server.power'>) {
                                 className={stopClass}
                             >
                                 <Icon icon={PowerIcon} aria-hidden />
+                                <span className='sr-only'>Stop</span>
                             </button>
                         ))}
                 </div>

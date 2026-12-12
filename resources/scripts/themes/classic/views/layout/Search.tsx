@@ -102,7 +102,7 @@ export default function Search({ model, className }: ViewProps<'app.search'>) {
             >
                 <Icon icon={SearchIcon} className='size-4 shrink-0' />
                 <span className='min-w-0 flex-1 truncate'>Search actions or links...</span>
-                <kbd className='shrink-0 rounded-md border border-border bg-popover/80 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground'>
+                <kbd className='shrink-0 rounded-md border border-border bg-popover/80 px-1.5 py-0.5 text-xs font-semibold text-muted-foreground'>
                     {model.shortcut.label}
                 </kbd>
             </button>

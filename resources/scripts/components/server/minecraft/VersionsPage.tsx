@@ -28,7 +28,7 @@ export default function VersionsPage() {
                             {name.slice(0, 1)}
                         </span>
                         <span className='min-w-0 flex-1'>
-                            <span className='block truncate font-semibold text-white'>{name}</span>
+                            <span className='block truncate font-semibold text-foreground'>{name}</span>
                             <span className='block truncate text-xs text-muted-foreground'>{description}</span>
                         </span>
                         <button

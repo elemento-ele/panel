@@ -1,7 +1,7 @@
 import { FolderPlus } from 'lucide-react';
 import { ServerContentBlock } from '@/sdk';
 import { Slot, View, type ViewProps } from '@/sdk/theme';
-import { HostimetHeading } from '@/components/elements/Hostimet';
+import { HostimetHeading } from '../../shared/Hostimet';
 import PageStatus from '../../shared/PageStatus';
 
 export default function FilesPage({ model, className }: ViewProps<'page.server.files'>) {

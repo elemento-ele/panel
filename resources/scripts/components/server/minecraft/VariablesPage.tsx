@@ -20,7 +20,7 @@ export default function VariablesPage() {
             <HostimetHeading label='Server variables' title='Variables' icon={CodeXml} />
             <div className={glassCard}>
                 <div className='border-b border-border px-5 py-4'>
-                    <p className='flex items-center gap-2.5 font-semibold text-white'>
+                    <p className='flex items-center gap-2.5 font-semibold text-foreground'>
                         <CodeXml className='size-4 text-primary' aria-hidden /> Variables
                     </p>
                     <p className='mt-1 text-sm text-muted-foreground'>Environment variables for this server.</p>
@@ -30,15 +30,17 @@ export default function VariablesPage() {
                     <span>Value</span>
                     <span className='sr-only'>Save</span>
                 </div>
-                {startup.isLoading ? (
+                {startup.isLoading && (
                     <div className='py-10'>
                         <Spinner centered size='large' />
                     </div>
-                ) : variables.length === 0 ? (
+                )}
+                {!startup.isLoading && variables.length === 0 && (
                     <p className='border-t border-border px-5 py-10 text-center text-sm text-muted-foreground'>
                         This server has no variables.
                     </p>
-                ) : (
+                )}
+                {!startup.isLoading &&
                     variables.map(({ attributes }) => {
                         const key = attributes.env_variable;
                         const saved = attributes.server_value ?? attributes.default_value ?? '';
@@ -54,7 +56,10 @@ export default function VariablesPage() {
                                     <span className='flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/15 text-primary'>
                                         <CodeXml className='size-4' aria-hidden />
                                     </span>
-                                    <span className='truncate font-mono text-sm text-white' title={attributes.name}>
+                                    <span
+                                        className='truncate font-mono text-sm text-foreground'
+                                        title={attributes.name}
+                                    >
                                         {key}
                                     </span>
                                 </span>
@@ -78,6 +83,7 @@ export default function VariablesPage() {
                                                 onSuccess: () =>
                                                     setDrafts((current) => {
                                                         const next = { ...current };
+
                                                         delete next[key];
 
                                                         return next;
@@ -91,13 +97,12 @@ export default function VariablesPage() {
                                 </button>
                             </div>
                         );
-                    })
-                )}
+                    })}
             </div>
             <InfoStrip>
                 <Info className='size-5 shrink-0 text-primary' aria-hidden />
                 <span>
-                    <strong className='text-white'>Restart your server</strong> after changing variables.
+                    <strong className='text-foreground'>Restart your server</strong> after changing variables.
                 </span>
             </InfoStrip>
         </ServerContentBlock>

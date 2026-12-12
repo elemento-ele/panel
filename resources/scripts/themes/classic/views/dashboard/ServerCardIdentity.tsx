@@ -29,11 +29,11 @@ export default function ServerCardIdentity({ model, server, className }: ViewPro
     return (
         <div className={cn('relative z-10 flex items-start justify-between gap-4 p-5', className)}>
             <div className='min-w-0'>
-                <ListRow.Title className='truncate text-xl font-bold text-white [text-shadow:0_2px_14px_rgb(0_0_0/0.55)]'>
+                <ListRow.Title className='truncate text-xl font-bold text-foreground hostimet-text-shadow'>
                     {model.name}
                 </ListRow.Title>
                 {!!model.description && (
-                    <ListRow.Description className='mt-0.5 text-white/70'>{model.description}</ListRow.Description>
+                    <ListRow.Description className='mt-0.5 text-foreground/70'>{model.description}</ListRow.Description>
                 )}
             </div>
             <Slot name='dashboard.serverRow.name.after' data={server} />

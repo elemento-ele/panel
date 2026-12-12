@@ -59,9 +59,7 @@ export function BrowseShell({
                         onClick={() => setTab(id)}
                         className={cn(
                             'cursor-pointer border-0 bg-transparent pb-3 text-sm font-semibold transition-colors',
-                            tab === id
-                                ? 'text-white shadow-[inset_0_-2px_0_#ff7a1a]'
-                                : 'text-muted-foreground hover:text-foreground'
+                            tab === id ? 'hostimet-tab-active' : 'text-muted-foreground hover:text-foreground'
                         )}
                     >
                         {text}
@@ -83,7 +81,7 @@ export function BrowseShell({
                 </button>
             </div>
             <div className={cn(glassCard, 'mt-4 px-6 py-14 text-center')}>
-                <p className='font-header text-lg font-bold text-white'>
+                <p className='font-header text-lg font-bold text-foreground'>
                     {tab === 'browse' ? `No ${noun} to show yet` : `Nothing installed yet`}
                 </p>
                 <p className='mx-auto mt-2 max-w-md text-sm text-muted-foreground'>

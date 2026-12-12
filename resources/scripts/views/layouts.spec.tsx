@@ -264,7 +264,7 @@ describe('layout.server', () => {
     it('leaves out what a subuser cannot open', async () => {
         const model = getViewDefinition('layout.app')!.fixtures!.serverArea!() as AppLayoutModel;
         const area = model.area.kind === 'server' ? model.area : null;
-        const allowed = ['index', 'files', 'backups'];
+        const allowed = new Set(['index', 'files', 'backups']);
 
         await renderLayout(
             'layout.app',
@@ -273,7 +273,7 @@ describe('layout.server', () => {
                     'layout.app': {
                         ...model,
                         area: area
-                            ? { ...area, nav: { items: area.nav.items.filter((item) => allowed.includes(item.id)) } }
+                            ? { ...area, nav: { items: area.nav.items.filter((item) => allowed.has(item.id)) } }
                             : model.area,
                     },
                 },

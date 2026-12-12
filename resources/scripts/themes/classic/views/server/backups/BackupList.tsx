@@ -22,7 +22,7 @@ import {
     type TableColumn,
 } from '@/sdk';
 import type { ViewProps } from '@/sdk/theme';
-import { glassCard, InfoStrip } from '@/components/elements/Hostimet';
+import { glassCard, InfoStrip } from '../../shared/Hostimet';
 import BackupActions from './BackupActions';
 import CreateBackupButton from './CreateBackupButton';
 

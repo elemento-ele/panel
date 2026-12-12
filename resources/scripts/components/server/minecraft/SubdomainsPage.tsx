@@ -4,7 +4,6 @@ import { relationshipData } from '@/api/relationships';
 import { HostimetHeading, InfoStrip, glassCard, orangeButton } from '@/components/elements/Hostimet';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import { ip } from '@/lib/formatters';
-import { cn } from '@/lib/cn';
 
 export default function SubdomainsPage() {
     const server = useCurrentServer();
@@ -16,7 +15,7 @@ export default function SubdomainsPage() {
             <div className={glassCard}>
                 <div className='flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4'>
                     <div>
-                        <p className='flex items-center gap-2.5 font-semibold text-white'>
+                        <p className='flex items-center gap-2.5 font-semibold text-foreground'>
                             <Globe className='size-4 text-primary' aria-hidden /> Manage subdomains
                         </p>
                         <p className='mt-1 text-sm text-muted-foreground'>0 subdomains are currently in use.</p>

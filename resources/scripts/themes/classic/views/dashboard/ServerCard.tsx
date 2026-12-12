@@ -12,19 +12,8 @@ import { orangeButton } from '../shared/Hostimet';
 export default function ServerCard({ model, server, className }: ViewProps<'dashboard.serverCard'>) {
     return (
         <div className={cn('flex h-full flex-col', className)}>
-            <div
-                className='relative min-h-36 overflow-hidden'
-                style={{
-                    backgroundImage: [
-                        'repeating-linear-gradient(90deg, rgb(255 255 255 / 0.045) 0 1px, transparent 1px 56px)',
-                        'repeating-linear-gradient(0deg, rgb(255 255 255 / 0.045) 0 1px, transparent 1px 56px)',
-                        'radial-gradient(560px 220px at 88% -30%, rgb(255 122 26 / 0.5), transparent 62%)',
-                        'radial-gradient(460px 240px at -10% 125%, rgb(255 160 61 / 0.28), transparent 58%)',
-                        'linear-gradient(135deg, #1c2b54 0%, #111c3c 48%, #0a1024 100%)',
-                    ].join(', '),
-                }}
-            >
-                <div className='absolute inset-x-0 bottom-0 h-20 bg-[linear-gradient(to_top,rgb(9_14_32/0.9),transparent)]' />
+            <div className='hostimet-banner relative min-h-36 overflow-hidden'>
+                <div className='absolute inset-x-0 bottom-0 h-20 hostimet-banner-fade' />
                 <View name='dashboard.serverCard.identity' model={model} server={server} />
             </div>
             <div className='grid grid-cols-1 gap-x-6 gap-y-2.5 px-5 pt-4 min-[420px]:grid-cols-2'>

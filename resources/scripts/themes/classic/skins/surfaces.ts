@@ -3,7 +3,7 @@ import type { CompleteSkin, UiTone } from '@/sdk/theme';
 export const card = {
     root: {
         // A dialog is a card too, so a card on one gets an outline to stand apart from it.
-        base: 'bg-card backdrop-blur-md rounded-2xl border border-border shadow-[0_18px_50px_rgb(0_0_0/0.35)] in-data-[ui=dialog]:ring-1 in-data-[ui=dialog]:ring-border',
+        base: 'bg-card backdrop-blur-md rounded-2xl border border-border hostimet-shadow-card in-data-[ui=dialog]:ring-1 in-data-[ui=dialog]:ring-border',
         variants: {
             titled: { true: 'shadow-md', false: 'p-4 shadow-lg relative' },
             loading: { true: 'relative' },
@@ -30,7 +30,7 @@ const statusFills = {
 
 export const listRow = {
     root: {
-        base: 'group relative flex rounded-2xl no-underline text-foreground items-center bg-card backdrop-blur-md p-4 border border-border overflow-hidden shadow-[0_18px_50px_rgb(0_0_0/0.3)]',
+        base: 'group relative flex rounded-2xl no-underline text-foreground items-center bg-card backdrop-blur-md p-4 border border-border overflow-hidden hostimet-shadow-card-soft',
         variants: {
             interactive: {
                 true: 'transition-[background-color,border-color,color,box-shadow] duration-150 hover:bg-popover hover:border-primary/50 active:bg-popover/80',

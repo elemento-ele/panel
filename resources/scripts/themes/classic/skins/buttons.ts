@@ -6,7 +6,7 @@ export const button = {
         variants: {
             color: {
                 primary:
-                    'bg-[linear-gradient(180deg,#ffa03d,#ff7a1a)] border-primary/60 text-primary-foreground shadow-[0_10px_28px_rgb(255_122_26/0.35)] hover:not-disabled:bg-[linear-gradient(180deg,#ffb25e,#ff8a33)] hover:not-disabled:border-primary',
+                    'hostimet-gradient border-primary/60 text-primary-foreground hostimet-shadow-orange hostimet-gradient-hover hover:not-disabled:border-primary',
                 grey: 'border-primary/35 bg-popover/70 backdrop-blur-md text-foreground hover:not-disabled:bg-secondary hover:not-disabled:border-primary/60',
                 green: 'border-success bg-success text-success-foreground hover:not-disabled:bg-success/80 hover:not-disabled:border-success',
                 red: 'border-destructive bg-destructive text-destructive-foreground hover:not-disabled:bg-destructive/80 hover:not-disabled:border-destructive',
