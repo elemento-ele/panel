@@ -107,7 +107,7 @@ it('marks the primary allocation and lets another one become primary or be remov
 
     expect(screen.getByText('Primary')).toHaveAttribute('data-ui', 'badge');
     expect(screen.getByText('You are currently using 2 of 4 allowed allocations for this server.')).toBeVisible();
-    expect(screen.getAllByRole('button', { name: 'New allocation' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Create allocation' })).toHaveLength(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete allocation 10.0.0.1:25575' }));
     const dialog = await screen.findByRole('dialog');
@@ -133,5 +133,5 @@ it('leaves allocations to an administrator when the server has no limit', async 
     await renderAllocations([allocation(1, 25565, true)], 0);
 
     expect(screen.queryByText(/allowed allocations/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'New allocation' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create allocation' })).not.toBeInTheDocument();
 });

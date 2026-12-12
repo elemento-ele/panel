@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
-import { Network } from 'lucide-react';
+import { Network, Waypoints } from 'lucide-react';
 import {
     actionsColumn,
     Badge,
-    Button,
     Code,
     CopyOnClick,
     DeleteAction,
@@ -14,9 +13,8 @@ import {
     EmptyHeader,
     EmptyMedia,
     EmptyTitle,
+    Icon,
     InputSpinner,
-    ListToolbar,
-    NewButton,
     RowActions,
     Spinner,
     SpinnerOverlay,
@@ -26,6 +24,7 @@ import {
     type TableColumn,
 } from '@/sdk';
 import type { ServerAllocationItem, ServerAllocationsModel, ViewProps } from '@/sdk/theme';
+import { darkButton, glassCard } from '../../shared/Hostimet';
 import { usePending } from '../usePending';
 
 interface CellProps {
@@ -41,7 +40,7 @@ function NotesCell({ model, allocation }: CellProps) {
         <InputSpinner visible={saving}>
             <TextArea
                 aria-label={`Notes for ${allocation.ip}:${allocation.port}`}
-                className='min-h-9 resize-y bg-input hover:border-input-border border-transparent'
+                className='min-h-10 resize-y rounded-xl border-border bg-popover/60 px-3 py-2 placeholder:text-muted-foreground hover:border-primary/40 focus:border-primary/60'
                 placeholder='Notes'
                 defaultValue={allocation.notes || undefined}
                 onChange={(event) => save(event.currentTarget.value)}
@@ -74,22 +73,29 @@ function ActionsCell({ model, allocation }: CellProps) {
 
     if (allocation.primary) {
         return (
-            <Badge tone='info' className='inline-flex rounded-full font-medium'>
-                Primary
-            </Badge>
+            <div className='flex justify-end'>
+                <Badge
+                    tone='info'
+                    data-primary='true'
+                    className='inline-flex rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-lg'
+                >
+                    Primary
+                </Badge>
+            </div>
         );
     }
 
     return (
         <RowActions>
             {model.permissions.update && (
-                <Button.Text
-                    size='xsmall'
+                <button
+                    type='button'
+                    className={darkButton}
                     disabled={settingPrimary}
                     onClick={() => track(model.actions.setPrimary(allocation.id))}
                 >
                     Make Primary
-                </Button.Text>
+                </button>
             )}
             {model.permissions.delete && <DeleteAllocationButton model={model} allocation={allocation} />}
         </RowActions>
@@ -100,11 +106,11 @@ function allocationColumns(model: ServerAllocationsModel): TableColumn<ServerAll
     return [
         {
             id: 'address',
-            label: 'Address',
+            label: 'IP',
             sortValue: (allocation) => allocation.address,
             cell: (allocation) => (
                 <CopyOnClick text={allocation.address}>
-                    <Code dark className='max-w-52 truncate'>
+                    <Code dark className='max-w-64 truncate bg-transparent px-0 py-0 text-sm'>
                         {allocation.address}
                     </Code>
                 </CopyOnClick>
@@ -114,7 +120,11 @@ function allocationColumns(model: ServerAllocationsModel): TableColumn<ServerAll
             id: 'port',
             label: 'Port',
             sortValue: (allocation) => allocation.port,
-            cell: (allocation) => <Code dark>{allocation.port}</Code>,
+            cell: (allocation) => (
+                <Code dark className='bg-transparent px-0 py-0 text-sm'>
+                    {allocation.port}
+                </Code>
+            ),
             headerClassName: 'w-24',
             cellClassName: 'w-24',
         },
@@ -125,7 +135,7 @@ function allocationColumns(model: ServerAllocationsModel): TableColumn<ServerAll
             headerClassName: 'hidden md:table-cell',
             cellClassName: 'hidden md:table-cell min-w-56',
         },
-        actionsColumn(2, (allocation) => <ActionsCell model={model} allocation={allocation} />, 'w-52'),
+        actionsColumn(2, (allocation) => <ActionsCell model={model} allocation={allocation} />, 'w-56'),
     ];
 }
 
@@ -141,37 +151,51 @@ export default function Allocations({ model, className }: ViewProps<'server.allo
         );
     }
 
-    const newAllocationButton = <NewButton onClick={() => track(model.actions.create())}>New allocation</NewButton>;
+    const createAllocationButton = (
+        <button type='button' className={darkButton} disabled={creating} onClick={() => track(model.actions.create())}>
+            Create allocation
+        </button>
+    );
 
     return (
         <div className={className}>
             <SpinnerOverlay visible={creating} />
-            {model.canManage && (
-                <ListToolbar
-                    summary={`You are currently using ${model.allocations.length} of ${model.limit} allowed allocations for this server.`}
-                >
-                    {model.canCreate && newAllocationButton}
-                </ListToolbar>
-            )}
-            <Table
-                rows={model.allocations}
-                columns={columns}
-                keyOf={(allocation) => String(allocation.id)}
-                emptyState={
-                    <Empty size='compact'>
-                        <EmptyHeader>
-                            <EmptyMedia variant='icon'>
-                                <Network />
-                            </EmptyMedia>
-                            <EmptyTitle>No allocations</EmptyTitle>
-                            <EmptyDescription>
-                                This server doesn&apos;t have any network allocations assigned.
-                            </EmptyDescription>
-                        </EmptyHeader>
-                        {model.canCreate && <EmptyContent>{newAllocationButton}</EmptyContent>}
-                    </Empty>
-                }
-            />
+            <section className={`${glassCard} overflow-hidden`}>
+                <div className='flex flex-wrap items-center gap-3 border-b border-border px-5 py-4'>
+                    <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary [&_svg]:size-5'>
+                        <Icon icon={Waypoints} aria-hidden />
+                    </span>
+                    <div className='min-w-0 flex-1'>
+                        <h2 className='text-base font-semibold text-foreground'>Manage allocation</h2>
+                        <p className='mt-0.5 text-sm text-muted-foreground'>
+                            {model.canManage
+                                ? `You are currently using ${model.allocations.length} of ${model.limit} allowed allocations for this server.`
+                                : 'Allocations assigned to this server.'}
+                        </p>
+                    </div>
+                    {model.canCreate && createAllocationButton}
+                </div>
+                <Table
+                    rows={model.allocations}
+                    columns={columns}
+                    keyOf={(allocation) => String(allocation.id)}
+                    className='rounded-none border-0 bg-transparent [&_td]:px-5 [&_td]:py-3.5 [&_th]:px-5 [&_th]:text-sm [&_th]:font-medium [&_th]:tracking-normal [&_th]:normal-case [&_tr:has([data-primary])]:bg-primary/10'
+                    emptyState={
+                        <Empty size='compact'>
+                            <EmptyHeader>
+                                <EmptyMedia variant='icon'>
+                                    <Network />
+                                </EmptyMedia>
+                                <EmptyTitle>No allocations</EmptyTitle>
+                                <EmptyDescription>
+                                    This server doesn&apos;t have any network allocations assigned.
+                                </EmptyDescription>
+                            </EmptyHeader>
+                            {model.canCreate && <EmptyContent>{createAllocationButton}</EmptyContent>}
+                        </Empty>
+                    }
+                />
+            </section>
         </div>
     );
 }

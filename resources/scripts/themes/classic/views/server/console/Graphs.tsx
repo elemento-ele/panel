@@ -2,20 +2,21 @@ import { CloudDownload, CloudUpload } from 'lucide-react';
 import { AreaChart, bytesToString, ChartCard, cn, Tooltip, type ChartSeries } from '@/sdk';
 import type { ViewProps } from '@/sdk/theme';
 
-const CYAN = 'var(--chart-1)';
-const YELLOW = 'var(--chart-2)';
+// The chart tokens are the Hostimet orange/amber ramp.
+const ORANGE = 'var(--chart-1)';
+const AMBER = 'var(--chart-2)';
 
-const VALUE_SERIES: ChartSeries[] = [{ dataKey: 'value', color: CYAN }];
+const VALUE_SERIES: ChartSeries[] = [{ dataKey: 'value', color: ORANGE }];
 const NETWORK_SERIES: ChartSeries[] = [
-    { dataKey: 'tx', color: CYAN },
-    { dataKey: 'rx', color: YELLOW },
+    { dataKey: 'tx', color: ORANGE },
+    { dataKey: 'rx', color: AMBER },
 ];
 
 export default function Graphs({ model, className }: ViewProps<'server.graphs'>) {
     const { live, windowMs } = model;
 
     return (
-        <div className={cn('grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-4', className)}>
+        <div className={cn('grid grid-cols-1 gap-2 sm:gap-4 md:grid-cols-3', className)}>
             <ChartCard title='CPU Load'>
                 <AreaChart
                     data={model.cpu.points}
@@ -41,10 +42,10 @@ export default function Graphs({ model, className }: ViewProps<'server.graphs'>)
                 legend={
                     <>
                         <Tooltip arrow content='Inbound'>
-                            <CloudDownload className='mr-2 w-4 h-4 text-chart-2' />
+                            <CloudDownload className='mr-2 h-4 w-4 text-chart-2' />
                         </Tooltip>
                         <Tooltip arrow content='Outbound'>
-                            <CloudUpload className='w-4 h-4 text-chart-1' />
+                            <CloudUpload className='h-4 w-4 text-chart-1' />
                         </Tooltip>
                     </>
                 }

@@ -1,25 +1,50 @@
-import { Copy } from 'lucide-react';
-import { Button, CopyOnClick, Icon, TitledGreyBox } from '@/sdk';
+import { Copy, SquareTerminal } from 'lucide-react';
+import { Button, CopyOnClick, Icon } from '@/sdk';
 import type { ViewProps } from '@/sdk/theme';
+import { glassCard } from '../../shared/Hostimet';
+
+/** The command with its `-jar <file>` part in orange, as in the design. */
+function CommandText({ command }: { command: string }) {
+    const match = command.match(/^(.*?)(\s-jar\s+\S+)(.*)$/s);
+
+    if (!match) {
+        return command;
+    }
+
+    return (
+        <>
+            {match[1]}
+            <span className='text-primary'>{match[2]}</span>
+            {match[3]}
+        </>
+    );
+}
 
 export default function StartupCommand({ model, className }: ViewProps<'server.startup.command'>) {
     return (
-        <TitledGreyBox
-            title='Startup Command'
-            actions={
-                model.command && (
+        <section className={`${glassCard} p-5 ${className ?? ''}`}>
+            <div className='flex items-center gap-3'>
+                <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary [&_svg]:size-5'>
+                    <Icon icon={SquareTerminal} aria-hidden />
+                </span>
+                <h2 className='min-w-0 flex-1 text-base font-semibold text-foreground'>Startup Command</h2>
+                {model.command && (
                     <CopyOnClick text={model.command}>
                         <Button.Text type='button' size='xsmall' isSecondary aria-label='Copy startup command'>
                             <Icon icon={Copy} className='h-3.5 w-3.5' />
                         </Button.Text>
                     </CopyOnClick>
-                )
-            }
-            className={className}
-        >
-            <div className='px-1 py-2'>
-                <p className='rounded-lg bg-terminal px-4 py-2 font-mono'>{model.command}</p>
+                )}
             </div>
-        </TitledGreyBox>
+            {model.command ? (
+                <p className='mt-4 rounded-xl border border-border/60 bg-terminal px-4 py-3 font-mono text-sm break-all whitespace-pre-wrap text-foreground'>
+                    <CommandText command={model.command} />
+                </p>
+            ) : (
+                <p className='mt-4 rounded-xl border border-border/60 bg-terminal px-4 py-3 text-sm text-muted-foreground'>
+                    No startup command available.
+                </p>
+            )}
+        </section>
     );
 }

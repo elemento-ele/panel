@@ -49,7 +49,7 @@ function CreateBackupDialog({ model, onClose }: { model: BackupListModel; onClos
                             </form.AppField>
                         </div>
                         {model.permissions.delete && (
-                            <div className='mt-6 bg-card border border-border shadow-inner p-4 rounded-lg'>
+                            <div className='mt-6 rounded-xl border border-primary/35 bg-card/80 p-4 backdrop-blur-md'>
                                 <form.AppField name='isLocked'>
                                     {(field) => (
                                         <field.SwitchField
@@ -74,7 +74,13 @@ function CreateBackupDialog({ model, onClose }: { model: BackupListModel; onClos
 
 export default function CreateBackupButton({ model }: { model: BackupListModel }) {
     return (
-        <Dialog.Trigger trigger={({ onClick }) => <NewButton onClick={onClick}>New backup</NewButton>}>
+        <Dialog.Trigger
+            trigger={({ onClick }) => (
+                <NewButton className='h-10 px-4' onClick={onClick}>
+                    Create backup
+                </NewButton>
+            )}
+        >
             {({ open, onClose }) => open && <CreateBackupDialog model={model} onClose={onClose} />}
         </Dialog.Trigger>
     );

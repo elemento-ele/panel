@@ -13,9 +13,15 @@ function MassActions({ model, className }: { model: FileManagerModel; className?
             <Portal>
                 <div className='pointer-events-none fixed bottom-0 mb-6 flex justify-center w-full z-50'>
                     {selection.length > 0 && (
-                        <div className='flex items-center space-x-4 pointer-events-auto rounded-lg p-4 bg-background/50'>
+                        <div className='pointer-events-auto flex items-center gap-3 rounded-2xl border border-primary/35 bg-popover/85 p-3 shadow-2xl backdrop-blur-md'>
                             <Slot name='server.files.selectionActions' data={model.slot} />
-                            <Dialog.Trigger trigger={({ onClick }) => <Button onClick={onClick}>Move</Button>}>
+                            <Dialog.Trigger
+                                trigger={({ onClick }) => (
+                                    <Button isSecondary onClick={onClick}>
+                                        Move
+                                    </Button>
+                                )}
+                            >
                                 {({ open, onClose }) =>
                                     open && (
                                         <RenameDialog
@@ -28,7 +34,9 @@ function MassActions({ model, className }: { model: FileManagerModel; className?
                                     )
                                 }
                             </Dialog.Trigger>
-                            <Button onClick={() => run(actions.archive(selection))}>Archive</Button>
+                            <Button isSecondary onClick={() => run(actions.archive(selection))}>
+                                Archive
+                            </Button>
                             <Dialog.ConfirmTrigger
                                 title='Delete Files'
                                 confirm='Delete'

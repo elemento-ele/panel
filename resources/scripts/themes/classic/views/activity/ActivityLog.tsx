@@ -1,13 +1,16 @@
-import { History, ListFilter, XCircle } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronDown, History, ListFilter, XCircle } from 'lucide-react';
 import {
     Alert,
     ButtonStyle,
+    cn,
     Empty,
     EmptyContent,
     EmptyDescription,
     EmptyHeader,
     EmptyMedia,
     EmptyTitle,
+    Icon,
     NewButton,
     PaginationFooter,
     Select,
@@ -16,7 +19,9 @@ import {
     type ActivityScope,
 } from '@/sdk';
 import type { ViewProps } from '@/sdk/theme';
+import { darkButton, glassCard } from '@/components/elements/Hostimet';
 import ActivityLogEntry from './ActivityLogEntry';
+import { activityGridClass } from './grid';
 
 const emptyMessages = {
     account: 'Actions taken on your account will appear here.',
@@ -26,12 +31,29 @@ const emptyMessages = {
 
 function Results({ model, filtered }: { model: ActivityLogModel; filtered: boolean }) {
     if (model.loading) {
-        return <Spinner centered />;
+        return (
+            <div className='py-10'>
+                <Spinner centered />
+            </div>
+        );
     }
 
     if (model.entries.length) {
         return (
-            <div className='bg-card'>
+            <div>
+                <div
+                    aria-hidden
+                    className={cn(
+                        activityGridClass,
+                        'hidden border-b border-border py-3 text-sm text-muted-foreground md:grid'
+                    )}
+                >
+                    <span>User</span>
+                    <span>Event</span>
+                    <span>IP Address</span>
+                    <span>Timestamp</span>
+                    <span className='w-9' />
+                </div>
                 {model.entries.map((entry) => (
                     <ActivityLogEntry key={entry.id} entry={entry} />
                 ))}
@@ -40,7 +62,7 @@ function Results({ model, filtered }: { model: ActivityLogModel; filtered: boole
     }
 
     return (
-        <Empty className='border bg-card'>
+        <Empty className='border-0 bg-transparent'>
             <EmptyHeader>
                 <EmptyMedia variant='icon'>{filtered ? <ListFilter /> : <History />}</EmptyMedia>
                 <EmptyTitle>{filtered ? 'No matching activity' : 'No activity yet'}</EmptyTitle>
@@ -63,7 +85,7 @@ function Filters({ model, filtered }: { model: ActivityLogModel; filtered: boole
     const { actions } = model;
 
     return (
-        <div className='mb-3 flex flex-col gap-2 sm:flex-row sm:items-stretch'>
+        <div className='flex flex-col gap-2 border-b border-border px-4 py-4 sm:flex-row sm:items-stretch sm:px-5'>
             {model.users && (
                 <div className='w-full sm:max-w-xs'>
                     <Select
@@ -93,10 +115,10 @@ function Filters({ model, filtered }: { model: ActivityLogModel; filtered: boole
                 <ButtonStyle
                     type='button'
                     color='grey'
-                    className='inline-flex items-center justify-center w-full sm:w-auto sm:shrink-0 h-auto'
+                    className='inline-flex h-auto w-full items-center justify-center sm:w-auto sm:shrink-0'
                     onClick={actions.clearFilters}
                 >
-                    Clear Filters <XCircle className='w-4 h-4 ml-2' />
+                    Clear Filters <XCircle className='ml-2 h-4 w-4' />
                 </ButtonStyle>
             )}
         </div>
@@ -105,6 +127,7 @@ function Filters({ model, filtered }: { model: ActivityLogModel; filtered: boole
 
 export default function ActivityLog({ model, className }: ViewProps<'activity.log'>) {
     const filtered = model.event !== null || model.user !== null;
+    const [filtersOpen, setFiltersOpen] = useState(filtered);
 
     return (
         <div className={className}>
@@ -116,8 +139,30 @@ export default function ActivityLog({ model, className }: ViewProps<'activity.lo
                     </ButtonStyle>
                 </div>
             )}
-            <Filters model={model} filtered={filtered} />
-            <Results model={model} filtered={filtered} />
+            <div className={cn(glassCard, 'overflow-hidden')}>
+                <div className='flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-5'>
+                    <p className='text-sm text-muted-foreground'>Recent events</p>
+                    <button
+                        type='button'
+                        className={darkButton}
+                        aria-expanded={filtersOpen || filtered}
+                        onClick={() => setFiltersOpen((open) => !open)}
+                    >
+                        Activity Filters
+                        <Icon
+                            icon={ChevronDown}
+                            aria-hidden
+                            className={cn('size-4 transition-transform', (filtersOpen || filtered) && 'rotate-180')}
+                        />
+                    </button>
+                </div>
+                {(filtersOpen || filtered) && (
+                    <div className='mt-4'>
+                        <Filters model={model} filtered={filtered} />
+                    </div>
+                )}
+                <Results model={model} filtered={filtered} />
+            </div>
             {model.pagination && (
                 <PaginationFooter pagination={model.pagination} onPageSelect={model.actions.setPage} />
             )}

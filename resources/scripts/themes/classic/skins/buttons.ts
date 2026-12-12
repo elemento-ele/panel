@@ -2,12 +2,12 @@ import type { CompleteSkin } from '@/sdk/theme';
 
 export const button = {
     root: {
-        base: 'relative inline-block rounded-lg border p-2 text-sm font-medium transition-colors duration-150 disabled:cursor-default disabled:opacity-50',
+        base: 'relative inline-block rounded-xl border p-2 text-sm font-semibold transition-[background-color,border-color,color,box-shadow] duration-150 disabled:cursor-default disabled:opacity-50',
         variants: {
             color: {
                 primary:
-                    'bg-primary border-primary text-primary-foreground hover:not-disabled:bg-primary/80 hover:not-disabled:border-primary',
-                grey: 'border-border bg-popover text-foreground hover:not-disabled:bg-secondary hover:not-disabled:border-secondary',
+                    'bg-[linear-gradient(180deg,#ffa03d,#ff7a1a)] border-primary/60 text-primary-foreground shadow-[0_10px_28px_rgb(255_122_26/0.35)] hover:not-disabled:bg-[linear-gradient(180deg,#ffb25e,#ff8a33)] hover:not-disabled:border-primary',
+                grey: 'border-primary/35 bg-popover/70 backdrop-blur-md text-foreground hover:not-disabled:bg-secondary hover:not-disabled:border-primary/60',
                 green: 'border-success bg-success text-success-foreground hover:not-disabled:bg-success/80 hover:not-disabled:border-success',
                 red: 'border-destructive bg-destructive text-destructive-foreground hover:not-disabled:bg-destructive/80 hover:not-disabled:border-destructive',
                 orange: 'border-caution bg-caution text-caution-foreground hover:not-disabled:bg-caution/80 hover:not-disabled:border-caution',
@@ -19,7 +19,7 @@ export const button = {
                 xlarge: 'p-4 w-full',
             },
             secondary: {
-                true: 'border-border bg-transparent text-foreground hover:not-disabled:border-popover hover:not-disabled:bg-popover hover:not-disabled:text-foreground',
+                true: 'border-primary/35 bg-popover/50 backdrop-blur-md text-foreground hover:not-disabled:border-primary/60 hover:not-disabled:bg-popover hover:not-disabled:text-foreground',
             },
         },
         compoundVariants: [

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { CloudDownload, Lock, PackageOpen, Unlock } from 'lucide-react';
+import { CloudDownload, Download, History, Lock, PackageOpen, Trash2, Unlock } from 'lucide-react';
 import {
     Checkbox,
-    DeleteAction,
     Dialog,
     DropdownMenuItem,
+    Icon,
     RowActions,
     RowActionsMenu,
     type BackupListModel,
@@ -13,7 +13,11 @@ import {
 
 type Confirming = '' | 'unlock' | 'restore' | 'delete';
 
-/** A backup's delete action and its menu of download, restore and lock. */
+/** A backup's download, restore and delete actions, plus its menu (lock and the same actions). */
+
+const darkIconButton =
+    'flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-popover/70 text-foreground backdrop-blur-md transition-colors hover:border-primary/60 hover:bg-secondary disabled:cursor-default disabled:opacity-40';
+
 export default function BackupActions({ model, backup }: { model: BackupListModel; backup: BackupSummary }) {
     const [confirming, setConfirming] = useState<Confirming>('');
     const [truncate, setTruncate] = useState(false);
@@ -82,13 +86,27 @@ export default function BackupActions({ model, backup }: { model: BackupListMode
                 This is a permanent operation. The backup cannot be recovered once deleted.
             </Dialog.Confirm>
             <RowActions>
-                {permissions.delete && (
-                    <DeleteAction
-                        aria-label={`Delete ${backup.name}`}
-                        disabled={backup.locked}
-                        disabledReason='Unlock this backup before deleting it.'
-                        onClick={() => setConfirming('delete')}
-                    />
+                {backup.successful && permissions.download && (
+                    <button
+                        type='button'
+                        aria-label={`Download ${backup.name}`}
+                        title='Download'
+                        onClick={() => void actions.download(backup.uuid)}
+                        className={darkIconButton}
+                    >
+                        <Icon icon={Download} aria-hidden className='size-4' />
+                    </button>
+                )}
+                {backup.successful && permissions.restore && (
+                    <button
+                        type='button'
+                        aria-label={`Restore ${backup.name}`}
+                        title='Restore'
+                        onClick={() => setConfirming('restore')}
+                        className={darkIconButton}
+                    >
+                        <Icon icon={History} aria-hidden className='size-4' />
+                    </button>
                 )}
                 {backup.successful && (
                     <RowActionsMenu label={`More actions for ${backup.name}`}>
@@ -108,6 +126,18 @@ export default function BackupActions({ model, backup }: { model: BackupListMode
                             </DropdownMenuItem>
                         )}
                     </RowActionsMenu>
+                )}
+                {permissions.delete && (
+                    <button
+                        type='button'
+                        aria-label={`Delete ${backup.name}`}
+                        title={backup.locked ? 'Unlock this backup before deleting it.' : 'Delete'}
+                        disabled={backup.locked}
+                        onClick={() => setConfirming('delete')}
+                        className='flex size-9 shrink-0 items-center justify-center rounded-xl border border-destructive/60 bg-destructive/85 text-destructive-foreground transition-[filter] hover:brightness-110 disabled:cursor-default disabled:opacity-40'
+                    >
+                        <Icon icon={Trash2} aria-hidden className='size-4' />
+                    </button>
                 )}
             </RowActions>
         </>

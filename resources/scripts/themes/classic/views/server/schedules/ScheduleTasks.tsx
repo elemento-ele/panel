@@ -42,9 +42,11 @@ function TaskIdentity({ task }: { task: ScheduleTask }) {
 
     return (
         <div className='flex min-w-48 items-start gap-3'>
-            <Icon icon={icon} className='mt-0.5 hidden text-muted-foreground md:block' />
+            <span className='hidden size-10 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary md:flex [&_svg]:size-5'>
+                <Icon icon={icon} aria-hidden />
+            </span>
             <div className='min-w-0'>
-                <p className='font-medium'>{title}</p>
+                <p className='font-semibold text-foreground'>{title}</p>
                 {task.payload ? (
                     <code className='mt-1 block max-w-xl whitespace-pre-wrap break-all text-xs text-muted-foreground'>
                         {task.payload}
@@ -121,7 +123,11 @@ function columns(model: ScheduleTasksModel): TableColumn<ScheduleTask>[] {
             label: 'Failure behavior',
             cell: (task) =>
                 task.continueOnFailure ? (
-                    <Badge tone='warning' className='inline-flex items-center gap-1.5 whitespace-nowrap rounded-full'>
+                    <Badge
+                        tone='warning'
+                        variant='soft'
+                        className='inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 font-semibold'
+                    >
                         <Icon icon={ArrowDownCircle} className='h-3.5 w-3.5' />
                         Continues
                     </Badge>
@@ -145,7 +151,7 @@ export default function ScheduleTasks({ model, className }: ViewProps<'server.sc
                 rows={model.tasks}
                 columns={tableColumns}
                 keyOf={(task) => String(task.id)}
-                className={className}
+                className={`${className ?? ''} [&_td]:px-5 [&_td]:py-3.5 [&_th]:px-5 [&_th]:text-sm [&_th]:font-medium [&_th]:tracking-normal [&_th]:normal-case`}
                 emptyState={
                     <Empty size='compact'>
                         <EmptyHeader>

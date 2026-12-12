@@ -3,20 +3,20 @@ import type { CompleteSkin, UiTone } from '@/sdk/theme';
 export const card = {
     root: {
         // A dialog is a card too, so a card on one gets an outline to stand apart from it.
-        base: 'bg-card rounded-xl border border-border in-data-[ui=dialog]:ring-1 in-data-[ui=dialog]:ring-border',
+        base: 'bg-card backdrop-blur-md rounded-2xl border border-border shadow-[0_18px_50px_rgb(0_0_0/0.35)] in-data-[ui=dialog]:ring-1 in-data-[ui=dialog]:ring-border',
         variants: {
             titled: { true: 'shadow-md', false: 'p-4 shadow-lg relative' },
             loading: { true: 'relative' },
         },
     },
     header: {
-        base: 'bg-muted rounded-t-xl p-3 border-b border-border',
+        base: 'rounded-t-2xl px-5 py-4 border-b border-border',
         variants: { actions: { true: 'flex items-center justify-between gap-3' } },
     },
-    title: 'font-header text-sm font-semibold text-foreground',
-    icon: 'mr-2 text-muted-foreground',
+    title: 'text-base font-semibold text-foreground',
+    icon: 'mr-2.5 inline-flex size-8 items-center justify-center rounded-lg bg-primary/15 text-primary [&_svg]:size-4',
     actions: 'flex shrink-0 items-center gap-2',
-    body: 'p-3',
+    body: 'p-5',
 } satisfies CompleteSkin<'Card'>;
 
 const statusFills = {
@@ -30,7 +30,7 @@ const statusFills = {
 
 export const listRow = {
     root: {
-        base: 'group relative flex rounded-xl no-underline text-foreground items-center bg-card p-4 border border-border overflow-hidden',
+        base: 'group relative flex rounded-2xl no-underline text-foreground items-center bg-card backdrop-blur-md p-4 border border-border overflow-hidden shadow-[0_18px_50px_rgb(0_0_0/0.3)]',
         variants: {
             interactive: {
                 true: 'transition-[background-color,border-color,color,box-shadow] duration-150 hover:bg-popover hover:border-primary/50 active:bg-popover/80',
@@ -52,9 +52,9 @@ export const pageFooter = {
 } satisfies CompleteSkin<'PageFooter'>;
 
 export const pageHeading = {
-    root: 'mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between',
+    root: 'mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between',
     text: 'min-w-0',
-    title: 'font-header text-2xl font-semibold tracking-normal text-foreground',
+    title: 'font-header text-3xl sm:text-4xl font-bold tracking-wide text-foreground',
     description: 'mt-1 text-sm leading-relaxed text-foreground/70',
     actions: 'shrink-0',
 } satisfies CompleteSkin<'PageHeading'>;

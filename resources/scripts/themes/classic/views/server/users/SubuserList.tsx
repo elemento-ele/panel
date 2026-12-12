@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { LockOpen, UserLock, Users } from 'lucide-react';
+import { Info, Users } from 'lucide-react';
 import {
     actionsColumn,
+    Badge,
     DeleteAction,
     Dialog,
     EditAction,
@@ -12,8 +13,7 @@ import {
     EmptyMedia,
     EmptyTitle,
     Icon,
-    ListToolbar,
-    NewLinkButton,
+    PanelLink,
     RowActions,
     SpinnerOverlay,
     Table,
@@ -22,9 +22,12 @@ import {
     type TableColumn,
 } from '@/sdk';
 import { View, type ViewProps } from '@/sdk/theme';
+import { glassCard, InfoStrip, orangeButton } from '../../shared/Hostimet';
 
 const NewUserButton = ({ model }: { model: SubuserListModel }) => (
-    <NewLinkButton to={`/server/${model.serverId}/users/new`}>New user</NewLinkButton>
+    <PanelLink destination={{ to: '/server/$id/users/new', params: { id: model.serverId } }} className={orangeButton}>
+        New user
+    </PanelLink>
 );
 
 function SubuserActions({ model, subuser }: { model: SubuserListModel; subuser: SubuserSummary }) {
@@ -66,45 +69,64 @@ function SubuserActions({ model, subuser }: { model: SubuserListModel; subuser: 
 function columns(model: SubuserListModel): TableColumn<SubuserSummary>[] {
     return [
         {
-            id: 'email',
-            label: 'User',
+            id: 'name',
+            label: 'Name',
             sortValue: (subuser) => subuser.email,
-            cell: (subuser) => (
-                <div className='flex min-w-44 items-center gap-3'>
-                    <img
-                        className='hidden h-8 w-8 rounded-full border border-border md:block'
-                        src={`${subuser.image}?s=96`}
-                        alt=''
-                    />
-                    <span className='truncate font-medium'>{subuser.email}</span>
-                </div>
-            ),
+            cell: (subuser) => {
+                const name = subuser.email.split('@')[0] || subuser.email;
+
+                return (
+                    <div className='flex min-w-44 items-center gap-3'>
+                        <span
+                            aria-hidden
+                            className='flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-base font-semibold text-primary-foreground uppercase shadow-lg'
+                        >
+                            {name.charAt(0)}
+                        </span>
+                        <div className='min-w-0'>
+                            <p className='truncate font-semibold text-foreground'>{name}</p>
+                            <p className='truncate text-xs text-muted-foreground'>{subuser.email}</p>
+                        </div>
+                    </div>
+                );
+            },
         },
         {
-            id: '2fa_enabled',
-            label: '2FA',
-            sortValue: (subuser) => subuser.twoFactor,
-            cell: (subuser) => (
-                <span className='inline-flex items-center gap-2 text-xs'>
-                    <Icon
-                        icon={subuser.twoFactor ? UserLock : LockOpen}
-                        className={subuser.twoFactor ? 'text-success' : 'text-destructive'}
-                    />
-                    {subuser.twoFactor ? 'Enabled' : 'Disabled'}
-                </span>
-            ),
-            headerClassName: 'hidden sm:table-cell w-28',
-            cellClassName: 'hidden sm:table-cell w-28',
+            id: 'email',
+            label: 'Email',
+            sortValue: (subuser) => subuser.email,
+            cell: (subuser) => <span className='text-sm text-foreground/90'>{subuser.email}</span>,
+            headerClassName: 'hidden lg:table-cell',
+            cellClassName: 'hidden lg:table-cell',
         },
         {
             id: 'permissions',
             label: 'Permissions',
             sortValue: (subuser) => subuser.permissionCount,
-            cell: (subuser) => String(subuser.permissionCount),
+            cell: (subuser) => <span className='text-sm text-muted-foreground'>{subuser.permissionCount}</span>,
             headerClassName: 'hidden md:table-cell w-32',
             cellClassName: 'hidden md:table-cell w-32',
         },
-        actionsColumn(2, (subuser) => <SubuserActions model={model} subuser={subuser} />),
+        {
+            id: '2fa_enabled',
+            label: '2FA Enabled',
+            sortValue: (subuser) => subuser.twoFactor,
+            cell: (subuser) => (
+                <Badge
+                    tone={subuser.twoFactor ? 'success' : 'neutral'}
+                    variant='soft'
+                    className='inline-flex min-w-16 items-center justify-center rounded-full px-3 py-1 font-semibold'
+                >
+                    {subuser.twoFactor ? 'Yes' : 'No'}
+                </Badge>
+            ),
+            headerClassName: 'hidden sm:table-cell w-32',
+            cellClassName: 'hidden sm:table-cell w-32',
+        },
+        {
+            ...actionsColumn(2, (subuser) => <SubuserActions model={model} subuser={subuser} />),
+            label: 'Actions',
+        },
     ];
 }
 
@@ -113,34 +135,49 @@ export default function SubuserList({ model, className }: ViewProps<'server.subu
 
     return (
         <div className={className}>
-            {model.canCreate && (
-                <ListToolbar>
-                    <NewUserButton model={model} />
-                </ListToolbar>
-            )}
-            <Table
-                rows={model.subusers}
-                columns={tableColumns}
-                keyOf={(subuser) => subuser.uuid}
-                emptyState={
-                    <Empty size='compact'>
-                        <EmptyHeader>
-                            <EmptyMedia variant='icon'>
-                                <Users />
-                            </EmptyMedia>
-                            <EmptyTitle>No subusers</EmptyTitle>
-                            <EmptyDescription>
-                                Add users to give them access to this server with the permissions you choose.
-                            </EmptyDescription>
-                        </EmptyHeader>
-                        {model.canCreate && (
-                            <EmptyContent>
-                                <NewUserButton model={model} />
-                            </EmptyContent>
-                        )}
-                    </Empty>
-                }
-            />
+            <section className={`${glassCard} overflow-hidden`}>
+                <div className='flex flex-wrap items-center gap-3 border-b border-border px-5 py-4'>
+                    <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary [&_svg]:size-5'>
+                        <Icon icon={Users} aria-hidden />
+                    </span>
+                    <div className='min-w-0 flex-1'>
+                        <h2 className='text-base font-semibold text-foreground'>Manage subusers</h2>
+                        <p className='mt-0.5 text-sm text-muted-foreground'>
+                            {model.subusers.length} {model.subusers.length === 1 ? 'subuser has' : 'subusers have'}{' '}
+                            access to this server.
+                        </p>
+                    </div>
+                    {model.canCreate && <NewUserButton model={model} />}
+                </div>
+                <Table
+                    rows={model.subusers}
+                    columns={tableColumns}
+                    keyOf={(subuser) => subuser.uuid}
+                    className='rounded-none border-0 bg-transparent [&_td]:px-5 [&_td]:py-3.5 [&_th]:px-5 [&_th]:text-sm [&_th]:font-medium [&_th]:tracking-normal [&_th]:normal-case'
+                    emptyState={
+                        <Empty size='compact'>
+                            <EmptyHeader>
+                                <EmptyMedia variant='icon'>
+                                    <Users />
+                                </EmptyMedia>
+                                <EmptyTitle>No subusers</EmptyTitle>
+                                <EmptyDescription>
+                                    Add users to give them access to this server with the permissions you choose.
+                                </EmptyDescription>
+                            </EmptyHeader>
+                            {model.canCreate && (
+                                <EmptyContent>
+                                    <NewUserButton model={model} />
+                                </EmptyContent>
+                            )}
+                        </Empty>
+                    }
+                />
+            </section>
+            <InfoStrip>
+                <Icon icon={Info} aria-hidden className='size-5 shrink-0 text-primary' />
+                <span className='text-foreground/90'>Subusers only get the permissions you give them.</span>
+            </InfoStrip>
         </div>
     );
 }

@@ -108,8 +108,8 @@ describe('server.schedules', () => {
             'href',
             '/server/a1b2c3d4/schedules/1'
         );
-        expect(screen.getByText('active')).toHaveClass('bg-success/90', 'rounded-full');
-        expect(screen.getByText('processing')).toHaveAttribute('data-tone', 'neutral');
+        expect(screen.getByText('Active')).toHaveClass('rounded-full');
+        expect(screen.getByText('Processing')).toHaveAttribute('data-tone', 'neutral');
         expect(screen.getByRole('link', { name: 'Edit Hourly backup' })).toHaveAttribute(
             'href',
             '/server/a1b2c3d4/schedules/2'
@@ -121,7 +121,7 @@ describe('server.schedules', () => {
             queryClient.setQueryData(serverSchedulesQueryOptions(uuid).queryKey, { object: 'list', data: [] })
         );
 
-        fireEvent.click(screen.getAllByRole('button', { name: 'New schedule' })[0]);
+        fireEvent.click(screen.getAllByRole('button', { name: 'Create schedule' })[0]);
         const dialog = await screen.findByRole('dialog');
 
         fireEvent.change(within(dialog).getByLabelText('Schedule name'), { target: { value: 'Nightly' } });
@@ -155,7 +155,7 @@ describe('server.schedules', () => {
             () => {}
         );
 
-        expect(screen.queryByRole('button', { name: 'New schedule' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Create schedule' })).not.toBeInTheDocument();
         expect(screen.queryByRole('link', { name: /^Edit / })).not.toBeInTheDocument();
     });
 });

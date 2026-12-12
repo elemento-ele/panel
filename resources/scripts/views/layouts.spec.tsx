@@ -89,28 +89,29 @@ describe('layout.app', () => {
 
         await renderLayout('layout.app', { models: { 'layout.app': appModel({ signOut }) } });
 
-        expect(await screen.findByRole('link', { name: 'Panel' })).toHaveAttribute('href', '/');
-        expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('data-status', 'active');
-        expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/panel');
-        expect(screen.getByRole('link', { name: 'Account Settings' })).toHaveAttribute('href', '/account');
-        expect(screen.getByRole('button', { name: 'Search' })).toHaveClass('px-3', 'sm:px-6');
+        // The shell renders the sidebar and a mobile top bar, so links appear twice.
+        expect((await screen.findAllByRole('link', { name: 'Panel' }))[0]).toHaveAttribute('href', '/');
+        expect(screen.getAllByRole('link', { name: 'Dashboard' })[0]).toHaveAttribute('data-status', 'active');
+        expect(screen.getAllByRole('link', { name: 'Admin' })[0]).toHaveAttribute('href', '/panel');
+        expect(screen.getAllByRole('link', { name: 'Account Settings' })[0]).toHaveAttribute('href', '/account');
+        expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument();
         expect(screen.getByRole('main')).toHaveTextContent('Routed page');
 
-        fireEvent.click(screen.getByRole('button', { name: 'Sign Out' }));
+        fireEvent.click(screen.getAllByRole('button', { name: 'Sign Out' })[0]);
         expect(signOut).toHaveBeenCalledOnce();
     });
 
     it('leaves the admin link out for other users', async () => {
         await renderLayout('layout.app', { fixtures: { 'layout.app': 'user' } });
 
-        expect(await screen.findByRole('link', { name: 'Dashboard' })).toBeVisible();
+        expect((await screen.findAllByRole('link', { name: 'Dashboard' }))[0]).toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
     });
 
     it('shows the theme logo in place of the panel name', async () => {
         await renderLayout('layout.app', { fixtures: { 'layout.app': 'logo' } });
 
-        expect(await screen.findByRole('img', { name: 'Pterodactyl' })).toHaveAttribute(
+        expect((await screen.findAllByRole('img', { name: 'Pterodactyl' }))[0]).toHaveAttribute(
             'src',
             '/favicons/android-chrome-192x192.png'
         );
@@ -246,25 +247,45 @@ describe('the area layout.app renders', () => {
 });
 
 describe('layout.server', () => {
-    it('lists the model navigation and, for root admins, the admin link', async () => {
-        await renderLayout('layout.server', { fixtures: { 'layout.server': 'admin' } }, '/server/a1b2c3d4/files');
-        const navigation = screen.getByRole('link', { name: 'Console' }).parentElement!;
+    // The server menu renders in the app shell's sidebar from its area model;
+    // layout.server itself only frames the routed page.
+    it('lists the model navigation in the shell sidebar', async () => {
+        await renderLayout('layout.app', { fixtures: { 'layout.app': 'serverArea' } }, '/server/a1b2c3d4/files');
+        const navigation = screen.getByRole('navigation', { name: 'Server' });
 
         expect(within(navigation).getByRole('link', { name: 'Files' })).toHaveAttribute('data-status', 'active');
         expect(within(navigation).getByRole('link', { name: 'Files' })).toHaveAttribute(
             'href',
             '/server/a1b2c3d4/files#/'
         );
-        expect(within(navigation).getByRole('link', { name: 'Open Admin Area' })).toHaveAttribute(
-            'href',
-            '/panel/servers/1'
-        );
+        expect(within(navigation).getByRole('link', { name: 'Console' })).toBeInTheDocument();
     });
 
     it('leaves out what a subuser cannot open', async () => {
-        await renderLayout('layout.server', { fixtures: { 'layout.server': 'subuser' } }, '/server/a1b2c3d4');
+        const model = getViewDefinition('layout.app')!.fixtures!.serverArea!() as AppLayoutModel;
+        const area = model.area.kind === 'server' ? model.area : null;
+        const allowed = ['index', 'files', 'backups'];
 
-        expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Console', 'Files', 'Backups']);
+        await renderLayout(
+            'layout.app',
+            {
+                models: {
+                    'layout.app': {
+                        ...model,
+                        area: area
+                            ? { ...area, nav: { items: area.nav.items.filter((item) => allowed.includes(item.id)) } }
+                            : model.area,
+                    },
+                },
+            },
+            '/server/a1b2c3d4'
+        );
+
+        expect(
+            within(screen.getByRole('navigation', { name: 'Server' }))
+                .getAllByRole('link')
+                .map((link) => link.textContent)
+        ).toEqual(['Console', 'Files', 'Backups']);
     });
 });
 

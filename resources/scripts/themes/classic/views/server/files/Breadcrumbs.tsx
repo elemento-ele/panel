@@ -1,8 +1,10 @@
 import { Fragment, type ReactNode } from 'react';
-import { PanelLink } from '@/sdk';
+import { ChevronRight } from 'lucide-react';
+import { Icon, PanelLink } from '@/sdk';
 import type { FileBreadcrumb } from '@/sdk/theme';
 
-const linkClass = 'px-1 text-foreground no-underline transition-colors duration-150 hover:text-accent';
+const linkClass = 'rounded px-1 text-muted-foreground no-underline transition-colors duration-150 hover:text-primary';
+const separator = <Icon icon={ChevronRight} aria-hidden className='size-3.5 shrink-0 text-muted-foreground/70' />;
 
 interface Props {
     crumbs: readonly FileBreadcrumb[];
@@ -14,23 +16,27 @@ interface Props {
 
 export default function Breadcrumbs({ crumbs, file, children }: Props) {
     return (
-        <div className='flex grow-0 items-center text-sm text-muted-foreground overflow-x-hidden'>
-            {children || <div className='w-12' />}/<span className='px-1 text-muted-foreground'>home</span>/
-            {crumbs.map(({ name, path, destination }) =>
-                destination ? (
-                    <Fragment key={path}>
+        <div className='flex grow-0 items-center gap-1 overflow-x-hidden text-sm text-muted-foreground'>
+            {children}
+            <span className='px-1'>home</span>
+            {crumbs.map(({ name, path, destination }) => (
+                <Fragment key={path}>
+                    {separator}
+                    {destination ? (
                         <PanelLink destination={destination} className={linkClass}>
                             {name}
                         </PanelLink>
-                        /
-                    </Fragment>
-                ) : (
-                    <span key={path} className='px-1 text-muted-foreground'>
-                        {name}
-                    </span>
-                )
+                    ) : (
+                        <span className='px-1 text-foreground'>{name}</span>
+                    )}
+                </Fragment>
+            ))}
+            {file && (
+                <>
+                    {separator}
+                    <span className='px-1 text-foreground'>{file}</span>
+                </>
             )}
-            {file && <span className='px-1 text-muted-foreground'>{file}</span>}
         </div>
     );
 }

@@ -43,7 +43,7 @@ const specialCharacters: Row[] = [
 const hintClass = [
     'inline-flex cursor-help items-baseline gap-1.5 text-left',
     'underline decoration-dotted decoration-muted-foreground underline-offset-4',
-    'hover:text-foreground hover:decoration-foreground',
+    'hover:text-foreground hover:decoration-primary',
     'focus-visible:text-foreground focus-visible:decoration-foreground focus-visible:outline-hidden',
 ].join(' ');
 
@@ -60,8 +60,8 @@ const RowMeaning = ({ meaning, detail }: Row) =>
     );
 
 const CheatsheetCard = ({ title, rows, tokenClass }: { title: string; rows: Row[]; tokenClass: string }) => (
-    <div className='overflow-hidden rounded-lg border border-border bg-background/50'>
-        <h3 className='border-b border-border bg-popover px-3 py-2 text-xs font-semibold uppercase text-muted-foreground'>
+    <div className='overflow-hidden rounded-2xl border border-border bg-popover/50 backdrop-blur-md'>
+        <h3 className='border-b border-border px-3 py-2 text-xs font-semibold tracking-wide text-primary/80 uppercase'>
             {title}
         </h3>
         <dl className='divide-y divide-border text-xs'>

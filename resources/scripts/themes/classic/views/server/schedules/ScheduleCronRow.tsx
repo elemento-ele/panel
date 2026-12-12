@@ -5,24 +5,24 @@ export default function ScheduleCronRow({ cron, className }: { cron: ScheduleCro
     return (
         <div className={cn('flex', className)}>
             <div className='w-1/5 sm:w-auto text-center'>
-                <p className='font-medium'>{cron.minute}</p>
-                <p className='text-xs text-muted-foreground uppercase'>Minute</p>
+                <p className='font-mono font-medium text-foreground'>{cron.minute}</p>
+                <p className='text-xs font-semibold tracking-wide text-primary/80 uppercase'>Minute</p>
             </div>
             <div className='w-1/5 sm:w-auto text-center ml-4'>
-                <p className='font-medium'>{cron.hour}</p>
-                <p className='text-xs text-muted-foreground uppercase'>Hour</p>
+                <p className='font-mono font-medium text-foreground'>{cron.hour}</p>
+                <p className='text-xs font-semibold tracking-wide text-primary/80 uppercase'>Hour</p>
             </div>
             <div className='w-1/5 sm:w-auto text-center ml-4'>
-                <p className='font-medium'>{cron.dayOfMonth}</p>
-                <p className='text-xs text-muted-foreground uppercase'>Day (Month)</p>
+                <p className='font-mono font-medium text-foreground'>{cron.dayOfMonth}</p>
+                <p className='text-xs font-semibold tracking-wide text-primary/80 uppercase'>Day (Month)</p>
             </div>
             <div className='w-1/5 sm:w-auto text-center ml-4'>
-                <p className='font-medium'>{cron.month}</p>
-                <p className='text-xs text-muted-foreground uppercase'>Month</p>
+                <p className='font-mono font-medium text-foreground'>{cron.month}</p>
+                <p className='text-xs font-semibold tracking-wide text-primary/80 uppercase'>Month</p>
             </div>
             <div className='w-1/5 sm:w-auto text-center ml-4'>
-                <p className='font-medium'>{cron.dayOfWeek}</p>
-                <p className='text-xs text-muted-foreground uppercase'>Day (Week)</p>
+                <p className='font-mono font-medium text-foreground'>{cron.dayOfWeek}</p>
+                <p className='text-xs font-semibold tracking-wide text-primary/80 uppercase'>Day (Week)</p>
             </div>
         </div>
     );

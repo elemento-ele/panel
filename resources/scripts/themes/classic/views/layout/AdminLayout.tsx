@@ -50,10 +50,11 @@ const icons = new Map<string, LucideIcon>([
 ]);
 
 const itemClass = [
-    'flex items-center gap-3 rounded-md px-3 py-2 text-sm no-underline',
+    'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium no-underline',
     'text-muted-foreground transition-colors duration-150',
-    'hover:bg-card hover:text-foreground active:bg-popover/80',
-    'data-[status=active]:bg-primary/15 data-[status=active]:text-primary',
+    'hover:bg-popover/70 hover:text-foreground active:bg-popover/80',
+    'data-[status=active]:bg-[linear-gradient(90deg,rgb(255_122_26/0.32),rgb(255_122_26/0.12))]',
+    'data-[status=active]:text-white data-[status=active]:shadow-[inset_2px_0_0_#ff7a1a]',
 ].join(' ');
 
 const extensionItemsClass = [
@@ -90,7 +91,7 @@ function AdminSidebar({ nav }: { nav: NavigationModel }) {
                 aria-expanded={open}
                 aria-controls='admin-sidebar-nav'
                 className={cn(
-                    'flex w-full items-center gap-3 rounded-md bg-card px-3 py-2 text-sm text-foreground shadow-sm',
+                    'flex w-full items-center gap-3 rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground backdrop-blur-md',
                     'transition-colors duration-150 hover:bg-popover lg:hidden'
                 )}
             >
@@ -130,7 +131,7 @@ function AdminSidebar({ nav }: { nav: NavigationModel }) {
 
 export default function AdminLayout({ model, className, children }: ViewProps<'layout.admin'>) {
     return (
-        <div className={cn('mx-auto flex w-full max-w-panel flex-col lg:flex-row', className)}>
+        <div className={cn('flex w-full flex-col lg:flex-row', className)}>
             <AdminSidebar nav={model.nav} />
             <div className='min-w-0 flex-1 xl:pl-4'>
                 <Main>{children}</Main>

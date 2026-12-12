@@ -2,7 +2,7 @@
 
 @theme {
     --font-sans: 'IBM Plex Sans', 'Roboto', system-ui, sans-serif;
-    --font-header: 'IBM Plex Sans', 'Roboto', system-ui, sans-serif;
+    --font-header: 'Orbitron', 'IBM Plex Sans', 'Roboto', system-ui, sans-serif;
 }
 
 @theme inline {

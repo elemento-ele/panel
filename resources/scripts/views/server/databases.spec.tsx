@@ -66,7 +66,7 @@ it('lists the databases with their usage and creates another', async () => {
     await renderDatabases([database('survival', 'survival')]);
 
     expect(screen.getByText('1 of 2 databases have been allocated to this server.')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'New database' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New Database' }));
     const dialog = await screen.findByRole('dialog');
 
     fireEvent.change(within(dialog).getByLabelText('Database Name'), { target: { value: 'x' } });
@@ -80,7 +80,7 @@ it('lists the databases with their usage and creates another', async () => {
         )
     );
     expect(await screen.findByText('s1_stats')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'New database' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New Database' })).not.toBeInTheDocument();
 });
 
 it('shows the connection details and rotates the password', async () => {

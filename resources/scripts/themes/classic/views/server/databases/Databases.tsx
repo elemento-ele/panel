@@ -1,23 +1,21 @@
 import { useMemo } from 'react';
-import { Database, Eye } from 'lucide-react';
+import { Database, Info, Trash2 } from 'lucide-react';
 import {
     actionsColumn,
     Button,
+    cn,
     CopyOnClick,
-    DeleteAction,
     Dialog,
     Empty,
-    EmptyContent,
     EmptyDescription,
     EmptyHeader,
     EmptyMedia,
     EmptyTitle,
     Form,
+    Icon,
     Input,
     Label,
-    ListToolbar,
     NewButton,
-    RowActionButton,
     RowActions,
     SecretInput,
     Spinner,
@@ -27,6 +25,7 @@ import {
     type TableColumn,
 } from '@/sdk';
 import type { ServerDatabaseItem, ServerDatabasesModel, ViewProps } from '@/sdk/theme';
+import { glassCard, InfoStrip } from '@/components/elements/Hostimet';
 
 interface DatabaseDialogProps {
     model: ServerDatabasesModel;
@@ -109,7 +108,13 @@ function CreateDatabaseDialog({ model, onClose }: { model: ServerDatabasesModel;
 }
 
 const CreateDatabaseButton = ({ model }: { model: ServerDatabasesModel }) => (
-    <Dialog.Trigger trigger={({ onClick }) => <NewButton onClick={onClick}>New database</NewButton>}>
+    <Dialog.Trigger
+        trigger={({ onClick }) => (
+            <NewButton className='h-10 px-4' onClick={onClick}>
+                New Database
+            </NewButton>
+        )}
+    >
         {({ open, onClose }) => open && <CreateDatabaseDialog model={model} onClose={onClose} />}
     </Dialog.Trigger>
 );
@@ -237,12 +242,14 @@ function DatabaseActions({ model, database }: { model: ServerDatabasesModel; dat
         <RowActions>
             <Dialog.Trigger
                 trigger={({ onClick }) => (
-                    <RowActionButton
-                        icon={Eye}
-                        label='Connection details'
+                    <button
+                        type='button'
                         aria-label={`View ${database.name} connection details`}
                         onClick={onClick}
-                    />
+                        className='inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-primary/50 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/20'
+                    >
+                        Database Details
+                    </button>
                 )}
             >
                 {({ open, onClose }) => (
@@ -251,7 +258,17 @@ function DatabaseActions({ model, database }: { model: ServerDatabasesModel; dat
             </Dialog.Trigger>
             {model.permissions.delete && (
                 <Dialog.Trigger
-                    trigger={({ onClick }) => <DeleteAction aria-label={`Delete ${database.name}`} onClick={onClick} />}
+                    trigger={({ onClick }) => (
+                        <button
+                            type='button'
+                            aria-label={`Delete ${database.name}`}
+                            title='Delete'
+                            onClick={onClick}
+                            className='flex size-9 shrink-0 items-center justify-center rounded-xl border border-destructive/60 bg-destructive/85 text-destructive-foreground transition-[filter] hover:brightness-110'
+                        >
+                            <Icon icon={Trash2} aria-hidden className='size-4' />
+                        </button>
+                    )}
                 >
                     {({ open, onClose }) => (
                         <DeleteDatabaseDialog model={model} database={database} open={open} onClose={onClose} />
@@ -266,33 +283,18 @@ function databaseColumns(model: ServerDatabasesModel): TableColumn<ServerDatabas
     return [
         {
             id: 'name',
-            label: 'Database',
+            label: 'Name',
             sortValue: (database) => database.name,
             cell: (database) => (
-                <CopyOnClick text={database.name}>
-                    <span className='font-medium'>{database.name}</span>
-                </CopyOnClick>
+                <span className='flex min-w-0 items-center gap-3'>
+                    <span className='flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary'>
+                        <Icon icon={Database} aria-hidden className='size-4' />
+                    </span>
+                    <CopyOnClick text={database.name}>
+                        <span className='truncate font-mono text-sm font-medium'>{database.name}</span>
+                    </CopyOnClick>
+                </span>
             ),
-        },
-        {
-            id: 'endpoint',
-            label: 'Endpoint',
-            sortValue: (database) => database.endpoint,
-            cell: (database) => (
-                <CopyOnClick text={database.endpoint}>
-                    <code className='whitespace-nowrap text-xs'>{database.endpoint}</code>
-                </CopyOnClick>
-            ),
-            headerClassName: 'hidden md:table-cell',
-            cellClassName: 'hidden md:table-cell',
-        },
-        {
-            id: 'connections_from',
-            label: 'Connections from',
-            sortValue: (database) => database.connectionsFrom,
-            cell: (database) => database.connectionsFrom,
-            headerClassName: 'hidden lg:table-cell',
-            cellClassName: 'hidden lg:table-cell',
         },
         {
             id: 'username',
@@ -300,13 +302,37 @@ function databaseColumns(model: ServerDatabasesModel): TableColumn<ServerDatabas
             sortValue: (database) => database.username,
             cell: (database) => (
                 <CopyOnClick text={database.username}>
-                    <code className='text-xs'>{database.username}</code>
+                    <code className='whitespace-nowrap font-mono text-sm text-muted-foreground'>
+                        {database.username}
+                    </code>
                 </CopyOnClick>
             ),
+            headerClassName: 'hidden md:table-cell',
+            cellClassName: 'hidden md:table-cell',
+        },
+        {
+            id: 'endpoint',
+            label: 'Endpoint',
+            sortValue: (database) => database.endpoint,
+            cell: (database) => (
+                <CopyOnClick text={database.endpoint}>
+                    <code className='whitespace-nowrap font-mono text-sm text-muted-foreground'>
+                        {database.endpoint}
+                    </code>
+                </CopyOnClick>
+            ),
+            headerClassName: 'hidden lg:table-cell',
+            cellClassName: 'hidden lg:table-cell',
+        },
+        {
+            id: 'connections_from',
+            label: 'Connections from',
+            sortValue: (database) => database.connectionsFrom,
+            cell: (database) => <span className='text-muted-foreground'>{database.connectionsFrom}</span>,
             headerClassName: 'hidden xl:table-cell',
             cellClassName: 'hidden xl:table-cell',
         },
-        actionsColumn(2, (database) => <DatabaseActions model={model} database={database} />),
+        actionsColumn(3, (database) => <DatabaseActions model={model} database={database} />, 'w-56'),
     ];
 }
 
@@ -323,11 +349,6 @@ const EmptyState = ({ model }: { model: ServerDatabasesModel }) => (
                     : "Databases can't be created because this server's database limit is 0."}
             </EmptyDescription>
         </EmptyHeader>
-        {model.canCreate && (
-            <EmptyContent>
-                <CreateDatabaseButton model={model} />
-            </EmptyContent>
-        )}
     </Empty>
 );
 
@@ -335,7 +356,7 @@ export default function Databases({ model, className }: ViewProps<'server.databa
     const columns = useMemo(() => databaseColumns(model), [model]);
     const count = model.databases.length;
     const usage =
-        model.permissions.create && model.limit > 0 && count > 0
+        model.permissions.create && model.limit > 0
             ? `${count} of ${model.limit} databases have been allocated to this server.`
             : null;
 
@@ -349,15 +370,44 @@ export default function Databases({ model, className }: ViewProps<'server.databa
 
     return (
         <div className={className}>
-            {(usage || model.canCreate) && (
-                <ListToolbar summary={usage}>{model.canCreate && <CreateDatabaseButton model={model} />}</ListToolbar>
-            )}
-            <Table
-                rows={model.databases}
-                columns={columns}
-                keyOf={(database) => database.id}
-                emptyState={<EmptyState model={model} />}
-            />
+            <div className={cn(glassCard, 'overflow-hidden')}>
+                <div className='flex flex-wrap items-start gap-4 px-5 py-5'>
+                    <div className='min-w-0 flex-1'>
+                        <h2 className='text-lg font-semibold text-foreground'>Manage databases</h2>
+                        {usage && <p className='mt-1 text-sm text-muted-foreground'>{usage}</p>}
+                        {usage && (
+                            <div
+                                className='mt-3 h-1.5 max-w-xl overflow-hidden rounded-full bg-muted'
+                                role='progressbar'
+                                aria-label='Databases allocated'
+                                aria-valuemin={0}
+                                aria-valuemax={model.limit}
+                                aria-valuenow={Math.min(count, model.limit)}
+                            >
+                                <div
+                                    className='h-full rounded-full bg-primary'
+                                    style={{ width: `${Math.min(100, (count / model.limit) * 100)}%` }}
+                                />
+                            </div>
+                        )}
+                    </div>
+                    {model.canCreate && <CreateDatabaseButton model={model} />}
+                </div>
+                <Table
+                    rows={model.databases}
+                    columns={columns}
+                    keyOf={(database) => database.id}
+                    emptyState={<EmptyState model={model} />}
+                    className='rounded-none border-0 bg-transparent'
+                />
+            </div>
+            <InfoStrip>
+                <Icon icon={Info} aria-hidden className='size-5 shrink-0 text-primary' />
+                <p>
+                    Your <strong className='font-semibold text-foreground'>database password</strong> is the same as the
+                    password you use to access this panel.
+                </p>
+            </InfoStrip>
         </div>
     );
 }

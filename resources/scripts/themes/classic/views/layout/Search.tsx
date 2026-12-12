@@ -11,7 +11,6 @@ import {
     Icon,
     InputSpinner,
     PanelLink,
-    Tooltip,
 } from '@/sdk';
 import type { AppSearchModel, ViewProps } from '@/sdk/theme';
 import { TextField } from '../shared/fields';
@@ -91,17 +90,22 @@ export default function Search({ model, className }: ViewProps<'app.search'>) {
                     <Results model={model} />
                 </Dialog>
             )}
-            <Tooltip placement='bottom' content='Search'>
-                <button
-                    type='button'
-                    aria-label='Search'
-                    aria-keyshortcuts={model.shortcut.aria}
-                    className={cn('navigation-link', className)}
-                    onClick={model.show}
-                >
-                    <Icon icon={SearchIcon} />
-                </button>
-            </Tooltip>
+            <button
+                type='button'
+                aria-label='Search'
+                aria-keyshortcuts={model.shortcut.aria}
+                className={cn(
+                    'flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-card/80 px-3 py-2.5 text-left text-sm text-muted-foreground backdrop-blur-md transition-colors duration-150 hover:border-primary/50 hover:text-foreground',
+                    className
+                )}
+                onClick={model.show}
+            >
+                <Icon icon={SearchIcon} className='size-4 shrink-0' />
+                <span className='min-w-0 flex-1 truncate'>Search actions or links...</span>
+                <kbd className='shrink-0 rounded-md border border-border bg-popover/80 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground'>
+                    {model.shortcut.label}
+                </kbd>
+            </button>
         </>
     );
 }
