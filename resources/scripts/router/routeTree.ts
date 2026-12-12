@@ -262,6 +262,7 @@ const serverRoute = createRoute({
     ),
 });
 const FileEditorFrame = lazyRouteComponent(() => import('@/components/server/files/fileEditorSession'));
+const MinecraftSettingsFrame = lazyRouteComponent(() => import('@/components/server/minecraft/MinecraftSettingsFrame'));
 const serverChildren = [
     // ServerLayout renders the console itself.
     createRoute({
@@ -397,7 +398,7 @@ const serverChildren = [
             nav: { label: 'Settings', permission: ['settings.*', 'file.sftp'], icon: 'settings', group: 'General' },
         },
         beforeLoad: requireServerPermission(['settings.*', 'file.sftp']),
-        component: pageRoute('page.server.settings', ['settings.*', 'file.sftp']),
+        component: pageRoute('page.server.settings', ['settings.*', 'file.sftp'], MinecraftSettingsFrame),
     }),
     createRoute({
         getParentRoute: () => serverRoute,
@@ -894,6 +895,17 @@ const panelChildren = [
     createRoute({
         getParentRoute: () => panelRoute,
         path: 'settings/mail',
+        loader: async ({ context }) => {
+            await context.queryClient.ensureQueryData({ ...adminSettingsQueryOptions(), revalidateIfStale: true });
+        },
+        component: componentRoute(
+            () => import('@/components/admin/settings/SettingsContainer'),
+            ['panel.settings.before', 'panel.settings.after']
+        ),
+    }),
+    createRoute({
+        getParentRoute: () => panelRoute,
+        path: 'settings/subdomains',
         loader: async ({ context }) => {
             await context.queryClient.ensureQueryData({ ...adminSettingsQueryOptions(), revalidateIfStale: true });
         },

@@ -197,6 +197,13 @@ Route::group([
         Route::get('/subdomains', [MinecraftController::class, 'subdomainsIndex']);
         Route::post('/subdomains', [MinecraftController::class, 'subdomainsStore']);
         Route::delete('/subdomains/{record}', [MinecraftController::class, 'subdomainsDelete']);
+        Route::get('/java', [MinecraftController::class, 'javaIndex']);
+        Route::put('/java', [MinecraftController::class, 'javaUpdate']);
+        Route::get('/icon', [MinecraftController::class, 'iconIndex']);
+        Route::post('/icon', [MinecraftController::class, 'iconStore']);
+        Route::delete('/icon', [MinecraftController::class, 'iconDelete']);
+        Route::get('/motd', [MinecraftController::class, 'motdIndex']);
+        Route::put('/motd', [MinecraftController::class, 'motdUpdate']);
     });
 
     Route::group(['prefix' => '/settings'], function (): void {

@@ -3,6 +3,13 @@ import { toast } from 'sonner';
 import { httpErrorToHuman } from '@/api/http';
 import {
     clientCreateMinecraftSubdomainMutation,
+    clientDeleteMinecraftServerIconMutation,
+    clientGetMinecraftJavaVersionOptions,
+    clientGetMinecraftMotdOptions,
+    clientGetMinecraftServerIconOptions,
+    clientSetMinecraftJavaVersionMutation,
+    clientSetMinecraftMotdMutation,
+    clientUploadMinecraftServerIconMutation,
     clientDeleteInstalledMinecraftJarMutation,
     clientDeleteMinecraftSubdomainMutation,
     clientInstallMinecraftServerSoftwareMutation,
@@ -203,6 +210,7 @@ export const useSubdomains = (uuid: string) =>
             meta: {
                 configured: data.meta?.configured ?? false,
                 zone_name: data.meta?.zone_name ?? null,
+                warnings: ((data.meta as { warnings?: string[] } | undefined)?.warnings ?? []) as string[],
             },
         }),
     });
@@ -344,6 +352,146 @@ export function useDeleteSubdomain(uuid: string) {
         isPending: mutation.isPending,
         mutate: (record: string, callbacks?: Callbacks<null>) => {
             mutation.mutate({ path: { server_uuid: uuid, record } }, { onSuccess: () => callbacks?.onSuccess?.(null) });
+        },
+    };
+}
+
+export interface JavaOption {
+    java: number;
+    image: string;
+    warning: string | null;
+}
+
+export const useJavaVersion = (uuid: string) =>
+    useQuery({
+        ...clientGetMinecraftJavaVersionOptions({ path: { server_uuid: uuid } }),
+        enabled: uuid.length > 0,
+        select: (data) => ({
+            image: data.data?.image ?? null,
+            java: (data.data?.java ?? null) as number | null,
+            gameVersion: (data.data?.game_version ?? null) as string | null,
+            customImage: data.data?.custom_image ?? false,
+            options: (data.data?.options ?? []).map((option): JavaOption => ({
+                java: option.java ?? 0,
+                image: option.image ?? '',
+                warning: option.warning ?? null,
+            })),
+        }),
+    });
+
+export function useSetJavaVersion(uuid: string) {
+    const queryClient = useQueryClient();
+    const mutation = useMutation({
+        ...clientSetMinecraftJavaVersionMutation(),
+        onError: (error) => toast.error(httpErrorToHuman(error)),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientGetMinecraftJavaVersion' }] });
+        },
+    });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (java: number, callbacks?: Callbacks<{ java: number; warning: string | null }>) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body: { java } },
+                {
+                    onSuccess: (data) =>
+                        callbacks?.onSuccess?.({
+                            java: data.data?.java ?? java,
+                            warning: data.data?.warning ?? null,
+                        }),
+                    onError: (error) => callbacks?.onError?.(error),
+                }
+            );
+        },
+    };
+}
+
+export const useServerIcon = (uuid: string) =>
+    useQuery({
+        ...clientGetMinecraftServerIconOptions({ path: { server_uuid: uuid } }),
+        enabled: uuid.length > 0,
+        select: (data) => ({
+            exists: data.data?.exists ?? false,
+            icon: (data.data?.icon ?? null) as string | null,
+        }),
+    });
+
+export function useUploadServerIcon(uuid: string) {
+    const queryClient = useQueryClient();
+    const mutation = useMutation({
+        ...clientUploadMinecraftServerIconMutation(),
+        onError: (error) => toast.error(httpErrorToHuman(error)),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientGetMinecraftServerIcon' }] });
+        },
+    });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (icon: File, callbacks?: Callbacks<{ icon: string | null }>) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body: { icon } },
+                {
+                    onSuccess: (data) => callbacks?.onSuccess?.({ icon: data.data?.icon ?? null }),
+                    onError: (error) => callbacks?.onError?.(error),
+                }
+            );
+        },
+    };
+}
+
+export function useDeleteServerIcon(uuid: string) {
+    const queryClient = useQueryClient();
+    const mutation = useMutation({
+        ...clientDeleteMinecraftServerIconMutation(),
+        onError: (error) => toast.error(httpErrorToHuman(error)),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientGetMinecraftServerIcon' }] });
+        },
+    });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (callbacks?: Callbacks<null>) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid } },
+                { onSuccess: () => callbacks?.onSuccess?.(null), onError: (error) => callbacks?.onError?.(error) }
+            );
+        },
+    };
+}
+
+export const useMotd = (uuid: string) =>
+    useQuery({
+        ...clientGetMinecraftMotdOptions({ path: { server_uuid: uuid } }),
+        enabled: uuid.length > 0,
+        select: (data) => ({
+            exists: data.data?.exists ?? false,
+            motd: (data.data?.motd ?? null) as string | null,
+        }),
+    });
+
+export function useSetMotd(uuid: string) {
+    const queryClient = useQueryClient();
+    const mutation = useMutation({
+        ...clientSetMinecraftMotdMutation(),
+        onError: (error) => toast.error(httpErrorToHuman(error)),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: [{ _id: 'clientGetMinecraftMotd' }] });
+        },
+    });
+
+    return {
+        isPending: mutation.isPending,
+        mutate: (motd: string, callbacks?: Callbacks<{ motd: string }>) => {
+            mutation.mutate(
+                { path: { server_uuid: uuid }, body: { motd } },
+                {
+                    onSuccess: (data) => callbacks?.onSuccess?.({ motd: data.data?.motd ?? motd }),
+                    onError: (error) => callbacks?.onError?.(error),
+                }
+            );
         },
     };
 }
