@@ -43,7 +43,7 @@ function installer(array $overrides = []): MinecraftInstaller
         $overrides['read'] ?? Mockery::mock(ReadsFileContents::class),
         $overrides['write'] ?? Mockery::mock(WritesFileContents::class),
         $overrides['backups'] ?? Mockery::mock(InitiatesBackups::class),
-        $overrides['variables'] ?? Mockery::mock(UpdatesServerVariable::class),
+        $overrides['variables'] ?? Mockery::mock(UpdatesServerVariable::class)->shouldIgnoreMissing(),
     );
 }
 
@@ -144,13 +144,15 @@ test('client-only mod versions cannot be installed on a server', function (): vo
         ->toThrow(HttpException::class, 'client-only');
 });
 
-test('software catalog lists spigot as honestly unavailable', function (): void {
+test('software catalog lists spigot as buildtools compiled with the time warning', function (): void {
     $software = collect((new SoftwareCatalog)->software())->keyBy('id');
 
-    expect($software['spigot']['available'])->toBeFalse()
+    expect($software['spigot']['available'])->toBeTrue()
         ->and($software['spigot']['reason'])->toContain('BuildTools')
+        ->and($software['spigot']['reason'])->toContain('10–30 minutes')
         ->and($software['paper']['available'])->toBeTrue()
-        ->and($software['velocity']['proxy'])->toBeTrue();
+        ->and($software['velocity']['proxy'])->toBeTrue()
+        ->and((new SoftwareCatalog)->resolve('spigot', '1.21.4', null)['buildtools'])->toBeTrue();
 });
 
 test('paper versions and jar resolve through the fill api', function (): void {
@@ -318,6 +320,9 @@ test('modpack install pulls server files, skips client files, writes overrides',
             ]],
         ]),
         'cdn.modrinth.com/pack.mrpack' => Http::response($packBytes),
+        'meta.fabricmc.net/v2/versions/installer' => Http::response([
+            ['version' => '1.0.1', 'stable' => true],
+        ]),
     ]);
 
     $pull = Mockery::mock(PullsFiles::class);
@@ -327,10 +332,20 @@ test('modpack install pulls server files, skips client files, writes overrides',
         '/mods',
         Mockery::on(fn (array $o): bool => $o['filename'] === 'server-mod.jar')
     );
+    // The declared Fabric loader is auto-installed from the official meta API.
+    $pull->shouldReceive('pull')->once()->with(
+        Mockery::type(Server::class),
+        'https://meta.fabricmc.net/v2/versions/loader/1.21.4/0.16.0/1.0.1/server/jar',
+        '/',
+        Mockery::on(fn (array $o): bool => $o['filename'] === 'fabric-server-launch.jar')
+    );
 
     $list = Mockery::mock(ListsDirectories::class);
     $list->shouldReceive('list')->with(Mockery::type(Server::class), '/mods')->andReturn([
         ['name' => 'old-mod.jar', 'file' => true, 'size' => 10],
+    ]);
+    $list->shouldReceive('list')->with(Mockery::type(Server::class), '/')->andReturn([
+        ['name' => 'fabric-server-launch.jar', 'file' => true, 'size' => 100],
     ]);
     $delete = Mockery::mock(DeletesFiles::class);
     $delete->shouldReceive('delete')->once()->with(Mockery::type(Server::class), '/mods', ['old-mod.jar']);
@@ -339,6 +354,8 @@ test('modpack install pulls server files, skips client files, writes overrides',
     $write = Mockery::mock(WritesFileContents::class);
     $write->shouldReceive('write')->once()->with(Mockery::type(Server::class), '/config/test.toml', "enabled=true\n");
     $write->shouldReceive('write')->once()->with(Mockery::type(Server::class), '/config/test.toml', "enabled=false\n");
+    $write->shouldReceive('write')->once()->with(Mockery::type(Server::class), '/.hostimet-software.json', Mockery::type('string'));
+    $write->shouldReceive('write')->once()->with(Mockery::type(Server::class), '/.hostimet-loader.json', Mockery::type('string'));
 
     $installer = installer(['pull' => $pull, 'list' => $list, 'delete' => $delete, 'mkdir' => $mkdir, 'write' => $write]);
 
@@ -348,7 +365,9 @@ test('modpack install pulls server files, skips client files, writes overrides',
         ->and($result['skipped_files'])->toBe(2)
         ->and($result['overrides'])->toBe(2)
         ->and($result['dependencies'])->toBe(['minecraft' => '1.21.4', 'fabric-loader' => '0.16.0'])
-        ->and($result['warnings'][0])->toContain('fabric-loader 0.16.0');
+        ->and($result['loader']['status'])->toBe('installed')
+        ->and($result['loader']['jar'])->toBe('fabric-server-launch.jar')
+        ->and($result['warnings'][0])->toContain('Fabric loader 0.16.0');
 });
 
 test('java requirements follow minecraft version and docker image', function (): void {

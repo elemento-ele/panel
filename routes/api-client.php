@@ -199,6 +199,11 @@ Route::group([
         Route::middleware([ResourceLimit::FilePull->middleware()])
             ->post('/worlds/install-url', [MinecraftController::class, 'worldInstallUrl']);
         Route::post('/worlds/install-file', [MinecraftController::class, 'worldInstallFile']);
+        Route::get('/worlds/previous', [MinecraftController::class, 'worldPrevious']);
+        Route::post('/worlds/rollback', [MinecraftController::class, 'worldRollback']);
+        Route::delete('/worlds/previous', [MinecraftController::class, 'worldPreviousDelete']);
+        Route::middleware([ResourceLimit::Backup->middleware()])
+            ->post('/worlds/rollback-backup', [MinecraftController::class, 'worldRollbackBackup']);
         Route::get('/subdomains', [MinecraftController::class, 'subdomainsIndex']);
         Route::post('/subdomains', [MinecraftController::class, 'subdomainsStore']);
         Route::delete('/subdomains/{record}', [MinecraftController::class, 'subdomainsDelete']);

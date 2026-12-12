@@ -186,7 +186,7 @@ function SoftwareCard({
                     Browse
                 </button>
             </div>
-            {!item.available && item.reason && <p className='mt-3 text-xs text-muted-foreground'>{item.reason}</p>}
+            {item.reason && <p className='mt-3 text-xs text-muted-foreground'>{item.reason}</p>}
             {selected && (
                 <VersionPicker
                     item={item}
@@ -238,8 +238,12 @@ function installMessage(selected: Software, version: string, build: string, jar:
     const proxy = selected.proxy
         ? ' This is proxy software, not a game server — it will not host a world by itself.'
         : '';
+    const buildTools =
+        selected.id === 'spigot'
+            ? ' Spigot has no official jar, so it is compiled with BuildTools — this takes 10–30 minutes. Your server keeps running while it compiles, then stops briefly for the swap.'
+            : '';
 
-    return `Install ${selected.name} ${version}${build ? ` build ${build}` : ''}? It replaces your current server jar (${jar}). ${backup}${proxy}`;
+    return `Install ${selected.name} ${version}${build ? ` build ${build}` : ''}? It replaces your current server jar (${jar}). ${backup} If the server is online it will be stopped for the swap and restarted after.${proxy}${buildTools}`;
 }
 
 function useInstallFlow(
@@ -319,7 +323,11 @@ function useInstallFlow(
 
         const name = selected.name;
 
-        toast.info(`Installing ${name} ${version}… downloading the official jar, this can take a minute.`);
+        toast.info(
+            selected.id === 'spigot'
+                ? `Compiling Spigot ${version} with BuildTools… this takes 10–30 minutes.`
+                : `Installing ${name} ${version}… downloading the official jar, this can take a minute.`
+        );
         install.mutate(
             { software: selected.id, version, build: build || undefined, backup: true, confirm: true },
             {
@@ -469,8 +477,9 @@ export default function VersionsPage() {
                 <Info className='size-5 shrink-0 text-primary' aria-hidden />
                 <span>
                     Jars come from each project&apos;s official download API and replace your server jar after a backup
-                    starts. Restart the server to apply. Proxy software (Velocity, Waterfall, BungeeCord) does not host
-                    a world by itself.
+                    starts. If the server is online it is stopped for the swap and restarted after; Spigot is compiled
+                    with BuildTools (10–30 minutes). Proxy software (Velocity, Waterfall, BungeeCord) does not host a
+                    world by itself.
                 </span>
             </InfoStrip>
             {confirming && selected && (

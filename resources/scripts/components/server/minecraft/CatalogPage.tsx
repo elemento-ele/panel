@@ -25,6 +25,7 @@ import {
     useUpdateInstalled,
     type CatalogHit,
     type CatalogType,
+    type PowerNote,
     type CatalogVersion,
     type InstalledItem,
     type UpdateCheck,
@@ -444,19 +445,34 @@ function installedTypeFor(type: CatalogType): 'plugin' | 'mod' | 'datapack' {
     return type === 'datapack' ? 'datapack' : 'plugin';
 }
 
-function installSuccessMessage(type: CatalogType, result: { installed: string[]; installed_files: number }): string {
+function powerSuffix(power: PowerNote | null): string {
+    if (power?.restarted) {
+        return ' The server was stopped for the install and started again.';
+    }
+
+    if (power?.note) {
+        return ` ${power.note}`;
+    }
+
+    return ' Restart the server to apply.';
+}
+
+function installSuccessMessage(
+    type: CatalogType,
+    result: { installed: string[]; installed_files: number; power: PowerNote | null }
+): string {
     switch (type) {
         case 'modpack':
-            return `Modpack installed: ${result.installed_files} files. Restart the server to apply.`;
+            return `Modpack installed: ${result.installed_files} files.${powerSuffix(result.power)}`;
         case 'resourcepack':
-            return 'Resource pack set in server.properties. Restart the server to apply.';
+            return `Resource pack set in server.properties.${powerSuffix(result.power)}`;
         case 'datapack':
-            return `Installed ${result.installed.join(', ')}. Run /reload or restart the server to apply.`;
+            return `Installed ${result.installed.join(', ')}.${result.power?.restarted ? powerSuffix(result.power) : ' Run /reload or restart the server to apply.'}`;
         case 'plugin':
         case 'mod':
-            return `Installed ${result.installed.join(', ')}. Restart the server to apply.`;
+            return `Installed ${result.installed.join(', ')}.${powerSuffix(result.power)}`;
         default:
-            return `Installed ${result.installed.join(', ')}. Restart the server to apply.`;
+            return `Installed ${result.installed.join(', ')}.${powerSuffix(result.power)}`;
     }
 }
 
@@ -521,7 +537,7 @@ function useCatalogActions(uuid: string, type: CatalogType, loader: string, game
             },
             {
                 onSuccess: (result) => {
-                    toast.success(`Updated to ${result.updated_to ?? 'latest'}. Restart the server to apply.`);
+                    toast.success(`Updated to ${result.updated_to ?? 'latest'}.${powerSuffix(result.power)}`);
                     setPendingUpdate(null);
                 },
                 onError: (error) => {

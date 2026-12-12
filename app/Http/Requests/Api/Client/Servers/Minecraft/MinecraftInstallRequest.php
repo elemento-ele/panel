@@ -40,6 +40,9 @@ class MinecraftInstallRequest extends ClientApiRequest
             'name' => ['sometimes', 'nullable', 'string', 'max:80'],
             'backup' => ['sometimes', 'boolean'],
             'confirm' => ['sometimes', 'boolean'],
+            'folder' => ['sometimes', 'string', 'max:255'],
+            'backup_uuid' => ['sometimes', 'string', 'max:64'],
+            'delete_current_after' => ['sometimes', 'boolean'],
             'require_resource_pack' => ['sometimes', 'nullable', 'boolean'],
         ];
     }

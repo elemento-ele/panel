@@ -13,6 +13,7 @@ use Knuckles\Scribe\Attributes\Response as ScribeResponse;
 use Knuckles\Scribe\Attributes\Subgroup;
 use Knuckles\Scribe\Attributes\UrlParam;
 use Pterodactyl\Contracts\Servers\UpdatesServerDockerImage;
+use Pterodactyl\Enum\Permissions;
 use Pterodactyl\Facades\Activity;
 use Pterodactyl\Http\Controllers\Api\Client\ClientApiController;
 use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftIconDeleteRequest;
@@ -31,11 +32,14 @@ use Pterodactyl\Services\Minecraft\MinecraftInstaller;
 use Pterodactyl\Services\Minecraft\ModrinthClient;
 use Pterodactyl\Services\Minecraft\ModrinthInstallTracker;
 use Pterodactyl\Services\Minecraft\ServerIcon;
+use Pterodactyl\Services\Minecraft\ServerPowerGuard;
 use Pterodactyl\Services\Minecraft\ServerProperties;
 use Pterodactyl\Services\Minecraft\SoftwareCatalog;
 use Pterodactyl\Services\Minecraft\SoftwareInstallStatus;
 use Pterodactyl\Services\Minecraft\SubdomainService;
+use Pterodactyl\Services\Minecraft\WorldRollback;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 /**
  * Real Minecraft backends for the Hostimet pages: version switcher, Modrinth
@@ -54,6 +58,8 @@ class MinecraftController extends ClientApiController
         private SubdomainService $subdomains,
         private ModrinthInstallTracker $tracker,
         private UpdatesServerDockerImage $dockerImage,
+        private ServerPowerGuard $power,
+        private WorldRollback $worlds,
     ) {}
 
     /** Software list with honest availability + the server's current jar. */
@@ -112,16 +118,31 @@ class MinecraftController extends ClientApiController
             throw new HttpException(422, $software.' '.$version.' needs Java '.$resolved['java_min'].', but this server image is Java '.$imageJava.'. Change the Docker image in Startup first.');
         }
 
-        // Queue the long part (checksum download, backup, Wings pull, swap):
-        // holding this request open let proxy/FPM timeouts kill it after the
-        // jar was staged but before the swap. UI polls install_status.
+        // The job stops the server for the swap and restarts it after;
+        // refuse up front when it is online and this user cannot power it.
+        $this->assertPowerPermission($request, $server);
+
+        // Queue the long part (checksum download, backup, Wings pull, swap,
+        // or a 10–30 minute BuildTools compile for Spigot): holding this
+        // request open let proxy/FPM timeouts kill it after the jar was
+        // staged but before the swap. UI polls install_status.
         SoftwareInstallStatus::put($server, [
             'state' => 'queued',
             'software' => $software,
             'version' => $version,
-            'message' => 'Install queued…',
+            'message' => $resolved['buildtools']
+                ? 'Spigot compile queued — BuildTools takes 10–30 minutes…'
+                : 'Install queued…',
         ]);
-        InstallMinecraftSoftwareJob::dispatch($server, $software, $version, $resolved, $jar, $request->boolean('backup', true));
+        InstallMinecraftSoftwareJob::dispatch(
+            $server,
+            $software,
+            $version,
+            $resolved,
+            $jar,
+            $request->boolean('backup', true),
+            $this->canChangeStartup($request, $server),
+        );
 
         return new JsonResponse([
             'data' => [
@@ -131,7 +152,7 @@ class MinecraftController extends ClientApiController
                 'jar' => $jar,
                 'backup' => null,
                 'warning' => null,
-                'proxy' => $resolved['proxy'] ?? false,
+                'proxy' => $resolved['proxy'],
                 'state' => 'queued',
             ],
         ], 202);
@@ -222,7 +243,7 @@ class MinecraftController extends ClientApiController
 
     /** Install a plugin/mod jar (with required deps) or a whole modpack. */
     #[Endpoint('Install Modrinth project', 'Installs a plugin or mod jar with required dependencies, or a whole modpack, onto Wings.')]
-    #[ScribeResponse(['data' => ['installed' => ['plugin.jar'], 'installed_files' => 1, 'skipped_files' => 0, 'overrides' => 0, 'backup' => null, 'directory' => '/plugins', 'dependencies' => ['minecraft' => '1.21.4'], 'warnings' => ['Match the loader before starting.'], 'url' => 'https://cdn.modrinth.com/pack.zip', 'sha1' => 'abc', 'require' => false, 'updated_from' => '1.0', 'updated_to' => '1.1']], status: 200)]
+    #[ScribeResponse(['data' => ['installed' => ['plugin.jar'], 'installed_files' => 1, 'skipped_files' => 0, 'overrides' => 0, 'backup' => null, 'directory' => '/plugins', 'dependencies' => ['minecraft' => '1.21.4'], 'warnings' => ['Match the loader before starting.'], 'url' => 'https://cdn.modrinth.com/pack.zip', 'sha1' => 'abc', 'require' => false, 'updated_from' => '1.0', 'updated_to' => '1.1', 'loader' => ['loader' => 'fabric', 'version' => '0.16.0', 'minecraft' => '1.21.4', 'status' => 'installed', 'jar' => 'fabric-server-launch.jar', 'message' => 'Fabric loader installed.'], 'power' => ['was_online' => true, 'restarted' => true, 'note' => 'The server was stopped for the install and started again.']]], status: 200)]
     public function catalogInstall(MinecraftInstallRequest $request, Server $server): JsonResponse
     {
         $type = $request->string('type')->toString();
@@ -231,34 +252,42 @@ class MinecraftController extends ClientApiController
 
         if ($type === 'modpack') {
             throw_unless($request->boolean('confirm'), HttpException::class, 422, 'Confirm first: a modpack replaces your mods folder.');
-            $result = $this->catalog->installModpack($server, $versionId, $request->boolean('backup', true));
-        } elseif ($type === 'datapack') {
-            $result = $this->catalog->installDatapack(
+        }
+
+        // Stop/start around the install so files never change under a
+        // running JVM (and server.properties edits are not overwritten on
+        // shutdown). Restarted afterwards when it was online.
+        $result = $this->guarded($request, $server, 'the '.$type.' install', fn (): array => match ($type) {
+            'modpack' => $this->catalog->installModpack(
+                $server,
+                $versionId,
+                $request->boolean('backup', true),
+                $this->canChangeStartup($request, $server),
+            ),
+            'datapack' => $this->catalog->installDatapack(
                 $server,
                 $versionId,
                 $request->input('game_version') ?: $this->installer->variable($server, 'MINECRAFT_VERSION'),
                 $request->boolean('backup', false),
-            );
-        } elseif ($type === 'resourcepack') {
-            $result = $this->catalog->installResourcePack(
+            ),
+            'resourcepack' => $this->catalog->installResourcePack(
                 $server,
                 $versionId,
                 $request->input('game_version') ?: $this->installer->variable($server, 'MINECRAFT_VERSION'),
                 $request->has('require_resource_pack') ? $request->boolean('require_resource_pack') : null,
-            );
-        } else {
-            $result = $this->catalog->installJar(
+            ),
+            default => $this->catalog->installJar(
                 $server,
                 $type,
                 $versionId,
                 $request->input('loader'),
                 $request->input('game_version') ?: $this->installer->variable($server, 'MINECRAFT_VERSION'),
                 $request->boolean('backup', false),
-            );
-        }
+            ),
+        });
 
         Activity::event('server:minecraft.'.$type.'-install')->subject($server)
-            ->property(['version_id' => $versionId])->log();
+            ->property(['version_id' => $versionId, 'restarted' => $result['power']['restarted']])->log();
 
         return new JsonResponse(['data' => $result]);
     }
@@ -356,24 +385,25 @@ class MinecraftController extends ClientApiController
 
     /** One-click update of a tracked install (backup, verified swap, rollback). */
     #[Endpoint('Update tracked Minecraft install', 'Updates a tracked Modrinth install to its latest compatible version with checksum verification, backup and rollback on failure.')]
-    #[ScribeResponse(['data' => ['installed' => ['plugin-1.1.jar'], 'backup' => null, 'directory' => '/plugins', 'updated_from' => '1.0', 'updated_to' => '1.1']], status: 200)]
+    #[ScribeResponse(['data' => ['installed' => ['plugin-1.1.jar'], 'backup' => null, 'directory' => '/plugins', 'updated_from' => '1.0', 'updated_to' => '1.1', 'power' => ['was_online' => true, 'restarted' => true, 'note' => 'The server was stopped for the install and started again.']]], status: 200)]
     public function installedUpdate(MinecraftInstallRequest $request, Server $server): JsonResponse
     {
         $type = $request->string('type')->toString();
         $filename = MinecraftInstaller::safeFilename($request->string('filename')->toString());
         throw_if($type === '', HttpException::class, 422, 'Choose what to update first.');
 
-        $result = $this->catalog->updateTracked(
+        $result = $this->guarded($request, $server, 'the '.$type.' update', fn (): array => $this->catalog->updateTracked(
             $server,
             $type,
             $filename,
             $request->input('loader'),
             $request->input('game_version') ?: $this->installer->variable($server, 'MINECRAFT_VERSION'),
             $request->boolean('backup', true),
-        );
+            $this->canChangeStartup($request, $server),
+        ));
 
         Activity::event('server:minecraft.'.$type.'-update')->subject($server)
-            ->property(['filename' => $filename, 'updated_to' => $result['updated_to'] ?? null])->log();
+            ->property(['filename' => $filename, 'updated_to' => $result['updated_to'] ?? null, 'restarted' => $result['power']['restarted']])->log();
 
         return new JsonResponse(['data' => $result]);
     }
@@ -391,7 +421,11 @@ class MinecraftController extends ClientApiController
     #[ScribeResponse(status: 204, description: 'Cleared.')]
     public function resourcePackDelete(MinecraftInstallRequest $request, Server $server): JsonResponse
     {
-        $this->catalog->clearResourcePack($server);
+        $this->guarded($request, $server, 'clearing the resource pack', function () use ($server): array {
+            $this->catalog->clearResourcePack($server);
+
+            return [];
+        });
 
         Activity::event('server:minecraft.resourcepack-clear')->subject($server)->log();
 
@@ -400,16 +434,18 @@ class MinecraftController extends ClientApiController
 
     /** Install a world from an https zip URL (pulled by Wings). */
     #[Endpoint('Install Minecraft world from URL', 'Pulls a world zip from an https URL, validates level.dat, backs up and swaps the world folder.')]
-    #[ScribeResponse(['data' => ['world' => 'world', 'previous_world_backup' => null, 'backup' => null]], status: 200)]
+    #[ScribeResponse(['data' => ['world' => 'world', 'previous_world_backup' => null, 'backup' => null, 'power' => ['was_online' => true, 'restarted' => true, 'note' => 'The server was stopped for the install and started again.']]], status: 200)]
     public function worldInstallUrl(MinecraftInstallRequest $request, Server $server): JsonResponse
     {
         throw_unless($request->boolean('confirm'), HttpException::class, 422, 'Confirm first: your current world folder will be moved aside.');
         $url = $request->string('url')->toString();
         throw_unless(str_starts_with($url, 'https://'), HttpException::class, 422, 'World URL must start with https://');
 
+        $this->assertPowerPermission($request, $server);
         $archive = 'hostimet-world-'.now()->format('YmdHis').'.zip';
+        // Pull while the server keeps running; only the swap stops it.
         $this->installer->pullFile($server, $url, '/', $archive);
-        $result = $this->catalog->installWorldArchive($server, $archive, $request->boolean('backup', true));
+        $result = $this->guarded($request, $server, 'the world install', fn (): array => $this->catalog->installWorldArchive($server, $archive, $request->boolean('backup', true)));
 
         Activity::event('server:minecraft.world-install')->subject($server)
             ->property(['world' => $result['world']])->log();
@@ -419,15 +455,15 @@ class MinecraftController extends ClientApiController
 
     /** Install a world zip already uploaded to the server root via Files. */
     #[Endpoint('Install Minecraft world from file', 'Installs an uploaded world zip after validating level.dat, backing up and swapping the world folder.')]
-    #[ScribeResponse(['data' => ['world' => 'world', 'previous_world_backup' => null, 'backup' => null]], status: 200)]
+    #[ScribeResponse(['data' => ['world' => 'world', 'previous_world_backup' => null, 'backup' => null, 'power' => ['was_online' => true, 'restarted' => true, 'note' => 'The server was stopped for the install and started again.']]], status: 200)]
     public function worldInstallFile(MinecraftInstallRequest $request, Server $server): JsonResponse
     {
         throw_unless($request->boolean('confirm'), HttpException::class, 422, 'Confirm first: your current world folder will be moved aside.');
-        $result = $this->catalog->installWorldArchive(
+        $result = $this->guarded($request, $server, 'the world install', fn (): array => $this->catalog->installWorldArchive(
             $server,
             $request->string('filename')->toString(),
             $request->boolean('backup', true),
-        );
+        ));
 
         Activity::event('server:minecraft.world-install')->subject($server)
             ->property(['world' => $result['world']])->log();
@@ -435,9 +471,98 @@ class MinecraftController extends ClientApiController
         return new JsonResponse(['data' => $result]);
     }
 
+    /** Previous world folders + completed panel backups for rollback. */
+    #[Endpoint('List Minecraft world rollbacks', 'Lists previous world folders kept by world installs and completed panel backups that can be restored.')]
+    #[ScribeResponse(['data' => ['current_world' => 'world', 'previous' => [['name' => 'world-backup-20261212120000', 'modified_at' => '2026-12-12', 'saved_at' => '2026-12-12T12:00:00']], 'backups' => [['uuid' => 'abc', 'name' => 'Before world install', 'bytes' => 123, 'created_at' => '2026-12-12T12:00:00+00:00']]]], status: 200)]
+    public function worldPrevious(MinecraftReadRequest $request, Server $server): JsonResponse
+    {
+        return new JsonResponse(['data' => $this->worlds->index($server)]);
+    }
+
+    /** Restore one previous world folder (stop, backup, swap, restart). */
+    #[Endpoint('Restore previous Minecraft world', 'Restores a previous world folder after backing up and moving the current world aside. The server is stopped for the swap and restarted if it was online.')]
+    #[ScribeResponse(['data' => ['world' => 'world', 'restored_from' => 'world-backup-20261212120000', 'previous_world_backup' => 'world-backup-20261212130000', 'backup' => null, 'deleted_current' => false, 'power' => ['was_online' => true, 'restarted' => true, 'note' => 'The server was stopped for the install and started again.']]], status: 200)]
+    public function worldRollback(MinecraftInstallRequest $request, Server $server): JsonResponse
+    {
+        throw_unless($request->boolean('confirm'), HttpException::class, 422, 'Confirm first: your current world folder will be moved aside.');
+        $folder = $request->string('folder')->toString();
+        throw_if($folder === '', HttpException::class, 422, 'Choose a previous world to restore first.');
+
+        $result = $this->guarded($request, $server, 'the world rollback', fn (): array => $this->worlds->restoreFolder(
+            $server,
+            $folder,
+            $request->boolean('backup', true),
+            $request->boolean('delete_current_after', false),
+        ));
+
+        Activity::event('server:minecraft.world-rollback')->subject($server)
+            ->property(['restored_from' => $folder, 'restarted' => $result['power']['restarted']])->log();
+
+        return new JsonResponse(['data' => $result]);
+    }
+
+    /** Delete one previous world folder. */
+    #[Endpoint('Delete previous Minecraft world', 'Deletes one previous world folder kept by a world install. The current world cannot be deleted here.')]
+    #[ScribeResponse(status: 204, description: 'Deleted.')]
+    public function worldPreviousDelete(MinecraftInstallRequest $request, Server $server): JsonResponse
+    {
+        $folder = $request->string('folder')->toString();
+        throw_if($folder === '', HttpException::class, 422, 'Choose a previous world to delete first.');
+        $this->worlds->deletePrevious($server, $folder);
+
+        Activity::event('server:minecraft.world-previous-delete')->subject($server)
+            ->property(['folder' => $folder])->log();
+
+        return new JsonResponse([], 204);
+    }
+
+    /**
+     * Restore a completed panel backup (all files, not just the world).
+     * The restore runs asynchronously on Wings, so the server is stopped
+     * first and left stopped until the user starts it after completion.
+     */
+    #[Endpoint('Restore Minecraft server backup', 'Stops the server, optionally backs up first, then restores a completed panel backup over all server files. Start the server manually when the restore finishes.')]
+    #[ScribeResponse(['data' => ['backup' => 'Before world install', 'backup_before' => null, 'power' => ['was_online' => true, 'restarted' => false, 'note' => 'Restore started. Start the server manually when it finishes.']]], status: 200)]
+    public function worldRollbackBackup(MinecraftInstallRequest $request, Server $server): JsonResponse
+    {
+        throw_unless($request->boolean('confirm'), HttpException::class, 422, 'Confirm first: restoring a backup replaces all server files.');
+        throw_unless(
+            $request->user()->can(Permissions::BackupRestore->value, $server),
+            HttpException::class,
+            403,
+            'You do not have permission to restore backups on this server.'
+        );
+        $uuid = $request->string('backup_uuid')->toString();
+        throw_if($uuid === '', HttpException::class, 422, 'Choose a backup to restore first.');
+
+        $this->assertPowerPermission($request, $server);
+        $wasOnline = $this->power->stopForInstall($server, 'the backup restore');
+        try {
+            $result = $this->worlds->restoreBackup($server, $uuid, $request->user(), $request->boolean('backup', true));
+        } catch (Throwable $exception) {
+            throw new HttpException(
+                $exception instanceof HttpException ? $exception->getStatusCode() : 500,
+                $exception->getMessage().($wasOnline ? ' The server was stopped for the restore and was left stopped — start it manually when you are ready.' : ''),
+                $exception,
+            );
+        }
+
+        Activity::event('server:minecraft.backup-restore')->subject($server)
+            ->property(['backup' => $result['backup']])->log();
+
+        return new JsonResponse(['data' => [
+            ...$result,
+            'power' => [
+                'was_online' => $wasOnline,
+                'restarted' => false,
+                'note' => 'Restore started on the node. Start the server manually when it finishes.',
+            ],
+        ]]);
+    }
+
     /** Subdomain status + real Cloudflare records when configured. */
     #[Endpoint('List Minecraft subdomains', 'Lists Cloudflare DNS records for this server when subdomains are configured.')]
-    #[ScribeResponse(['data' => [['id' => 'abc', 'type' => 'A', 'name' => 'play.example.com', 'content' => '203.0.113.1']], 'meta' => ['configured' => false, 'zone_name' => null]], status: 200)]
+    #[ScribeResponse(['data' => [['id' => 'abc', 'type' => 'A', 'name' => 'play.example.com', 'content' => '203.0.113.1']], 'meta' => ['configured' => false, 'zone_name' => null, 'warnings' => ['Subdomains are not configured.']]], status: 200)]
     public function subdomainsIndex(MinecraftReadRequest $request, Server $server): JsonResponse
     {
         return new JsonResponse([
@@ -582,6 +707,46 @@ class MinecraftController extends ClientApiController
         Activity::event('server:minecraft.motd-update')->subject($server)->log();
 
         return new JsonResponse(['data' => ['motd' => $motd]]);
+    }
+
+    /**
+     * Run an install with auto stop/start and merge the power outcome into
+     * the result so the UI can say exactly what happened.
+     *
+     * @param  callable(): array<string, mixed>  $work
+     * @return array{power: array{was_online: bool, restarted: bool, note: string|null}, ...<string, mixed>}
+     */
+    private function guarded(MinecraftInstallRequest $request, Server $server, string $label, callable $work): array
+    {
+        $this->assertPowerPermission($request, $server);
+        $guarded = $this->power->run($server, $label, $work);
+
+        return [...$guarded['result'], 'power' => $guarded['power']];
+    }
+
+    /**
+     * Installs stop and restart an online server, so the user needs both
+     * power permissions when it is online. An offline server installs
+     * without them, exactly as before.
+     */
+    private function assertPowerPermission(MinecraftInstallRequest $request, Server $server): void
+    {
+        if (! $this->power->isOnline($server)) {
+            return;
+        }
+        throw_unless(
+            $request->user()->can(Permissions::ControlStop->value, $server)
+                && $request->user()->can(Permissions::ControlStart->value, $server),
+            HttpException::class,
+            403,
+            'This server is online and installs stop and restart it, but you do not have permission to stop and start it. Stop the server first, or ask the owner for control.stop and control.start.'
+        );
+    }
+
+    /** Loader/BuildTools bootstraps rewrite the startup command. */
+    private function canChangeStartup(MinecraftInstallRequest $request, Server $server): bool
+    {
+        return $request->user()->can(Permissions::StartupUpdate->value, $server);
     }
 
     /** A manually-set non-Java image stays locked, like the Startup page. */
