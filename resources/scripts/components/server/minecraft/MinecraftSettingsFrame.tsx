@@ -7,6 +7,7 @@ import ContentContainer from '@/components/elements/ContentContainer';
 const JavaVersionCard = lazy(() => import('@/components/server/minecraft/JavaVersionCard'));
 const ServerIconCard = lazy(() => import('@/components/server/minecraft/ServerIconCard'));
 const MotdCard = lazy(() => import('@/components/server/minecraft/MotdCard'));
+const CrashCard = lazy(() => import('@/components/server/minecraft/CrashCard'));
 
 export default function MinecraftSettingsFrame({ children }: { children?: ReactNode }) {
     return (
@@ -21,6 +22,9 @@ export default function MinecraftSettingsFrame({ children }: { children?: ReactN
                 </Suspense>
                 <Suspense fallback={null}>
                     <MotdCard />
+                </Suspense>
+                <Suspense fallback={null}>
+                    <CrashCard />
                 </Suspense>
             </ContentContainer>
         </>

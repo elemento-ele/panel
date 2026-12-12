@@ -16,6 +16,9 @@ use Pterodactyl\Contracts\Servers\UpdatesServerDockerImage;
 use Pterodactyl\Enum\Permissions;
 use Pterodactyl\Facades\Activity;
 use Pterodactyl\Http\Controllers\Api\Client\ClientApiController;
+use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftAccessWriteRequest;
+use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftConsoleRequest;
+use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftCrashSettingsRequest;
 use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftIconDeleteRequest;
 use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftIconReadRequest;
 use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftIconWriteRequest;
@@ -26,9 +29,13 @@ use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftMotdWriteReq
 use Pterodactyl\Http\Requests\Api\Client\Servers\Minecraft\MinecraftReadRequest;
 use Pterodactyl\Jobs\InstallMinecraftSoftwareJob;
 use Pterodactyl\Models\Server;
+use Pterodactyl\Services\Minecraft\AccessLists;
 use Pterodactyl\Services\Minecraft\CatalogInstaller;
+use Pterodactyl\Services\Minecraft\CrashWatch;
 use Pterodactyl\Services\Minecraft\JavaImages;
+use Pterodactyl\Services\Minecraft\LuckPermsHelper;
 use Pterodactyl\Services\Minecraft\MinecraftInstaller;
+use Pterodactyl\Services\Minecraft\MinecraftPlayers;
 use Pterodactyl\Services\Minecraft\ModrinthClient;
 use Pterodactyl\Services\Minecraft\ModrinthInstallTracker;
 use Pterodactyl\Services\Minecraft\ServerIcon;
@@ -60,6 +67,10 @@ class MinecraftController extends ClientApiController
         private UpdatesServerDockerImage $dockerImage,
         private ServerPowerGuard $power,
         private WorldRollback $worlds,
+        private MinecraftPlayers $players,
+        private AccessLists $access,
+        private LuckPermsHelper $luckperms,
+        private CrashWatch $crash,
     ) {}
 
     /** Software list with honest availability + the server's current jar. */
@@ -707,6 +718,212 @@ class MinecraftController extends ClientApiController
         Activity::event('server:minecraft.motd-update')->subject($server)->log();
 
         return new JsonResponse(['data' => ['motd' => $motd]]);
+    }
+
+    /** Live player count + published names from a real Server List Ping. */
+    #[Endpoint('List Minecraft players', 'Pings the game port (Server List Ping) for the real online/max counts and the player names the server publishes. The name sample can be capped or hidden by plugins; counts are real.')]
+    #[ScribeResponse(['data' => ['state' => 'running', 'online' => true, 'address' => '203.0.113.1:25565', 'players' => ['online' => 2, 'max' => 20, 'sample' => [['name' => 'Steve', 'id' => '069a79f4-44e9-4726-a5be-fca90e38aaf5']]], 'version' => 'Paper 1.21.4', 'motd' => 'Welcome', 'ping_error' => null]], status: 200)]
+    public function playersIndex(MinecraftReadRequest $request, Server $server): JsonResponse
+    {
+        return new JsonResponse(['data' => $this->players->index($server)]);
+    }
+
+    /** Kick/ban/op/deop/whitelist one player via a real console command. */
+    #[Endpoint('Run Minecraft player action', 'Sends kick, ban, op, deop or whitelist add/remove as a console command to the running server.')]
+    #[BodyParam('action', 'string', 'kick, ban, op, deop, whitelist-add or whitelist-remove.', required: true, example: 'kick')]
+    #[BodyParam('name', 'string', 'Player name, 3-16 letters, numbers or underscores.', required: true, example: 'Steve')]
+    #[BodyParam('reason', 'string', 'Optional kick/ban reason, one line.', required: false, example: 'Griefing', nullable: true)]
+    #[BodyParam('confirm', 'boolean', 'Must be true; the UI confirms in-page first.', required: true, example: true)]
+    #[ScribeResponse(['data' => ['action' => 'kick', 'name' => 'Steve', 'command' => 'kick Steve Griefing']], status: 200)]
+    public function playersAction(MinecraftConsoleRequest $request, Server $server): JsonResponse
+    {
+        throw_unless($request->boolean('confirm'), HttpException::class, 422, 'Confirm the player action first.');
+        $action = $request->string('action')->toString();
+        $name = $request->string('name')->toString();
+        $command = $this->players->act($server, $action, $name, $request->string('reason')->toString());
+
+        Activity::event('server:minecraft.player-'.$action)->subject($server)
+            ->property(['player' => $name])->log();
+
+        return new JsonResponse(['data' => ['action' => $action, 'name' => $name, 'command' => $command]]);
+    }
+
+    /** Whitelist/ops/banned lists from the real vanilla JSON files. */
+    #[Endpoint('List Minecraft access lists', 'Reads whitelist.json, ops.json, banned-players.json and banned-ips.json from Wings, with the live server state.')]
+    #[ScribeResponse(['data' => ['state' => 'offline', 'online' => false, 'online_mode' => true, 'lists' => ['whitelist' => ['exists' => true, 'entries' => [['name' => 'Steve', 'uuid' => '069a79f4-44e9-4726-a5be-fca90e38aaf5', 'ip' => null, 'level' => null, 'reason' => null, 'expires' => null, 'source' => null, 'created' => null]]], 'ops' => ['exists' => true, 'entries' => [[['name' => 'Steve', 'uuid' => '069a79f4-44e9-4726-a5be-fca90e38aaf5', 'ip' => null, 'level' => null, 'reason' => null, 'expires' => null, 'source' => null, 'created' => null]]]], 'banned-players' => ['exists' => true, 'entries' => [[['name' => 'Steve', 'uuid' => '069a79f4-44e9-4726-a5be-fca90e38aaf5', 'ip' => null, 'level' => null, 'reason' => null, 'expires' => null, 'source' => null, 'created' => null]]]], 'banned-ips' => ['exists' => true, 'entries' => [[['name' => 'Steve', 'uuid' => '069a79f4-44e9-4726-a5be-fca90e38aaf5', 'ip' => null, 'level' => null, 'reason' => null, 'expires' => null, 'source' => null, 'created' => null]]]]]]], status: 200)]
+    public function accessIndex(MinecraftReadRequest $request, Server $server): JsonResponse
+    {
+        return new JsonResponse(['data' => $this->access->index($server)]);
+    }
+
+    /** Add/remove one access-list entry (console online, JSON edit offline). */
+    #[Endpoint('Change Minecraft access list', 'Adds or removes a whitelist, ops, banned-player or banned-IP entry. Online servers get the matching console command; offline servers get a direct JSON edit with a resolved UUID.')]
+    #[BodyParam('list', 'string', 'whitelist, ops, banned-players or banned-ips.', required: true, example: 'whitelist')]
+    #[BodyParam('operation', 'string', 'add or remove.', required: true, example: 'add')]
+    #[BodyParam('target', 'string', 'Player name, or IP address for banned-ips.', required: true, example: 'Steve')]
+    #[BodyParam('reason', 'string', 'Optional ban reason, one line.', required: false, example: 'Griefing', nullable: true)]
+    #[BodyParam('confirm', 'boolean', 'Must be true; the UI confirms in-page first.', required: true, example: true)]
+    #[ScribeResponse(['data' => ['list' => 'whitelist', 'operation' => 'add', 'target' => 'Steve', 'via' => 'file', 'command' => null]], status: 200)]
+    public function accessAction(MinecraftAccessWriteRequest $request, Server $server): JsonResponse
+    {
+        throw_unless($request->boolean('confirm'), HttpException::class, 422, 'Confirm the access list change first.');
+        $result = $this->access->act(
+            $server,
+            $request->string('list')->toString(),
+            $request->string('operation')->toString(),
+            $request->string('target')->toString(),
+            $request->string('reason')->toString(),
+        );
+
+        Activity::event('server:minecraft.access-'.$result['list'].'-'.$result['operation'])->subject($server)
+            ->property(['target' => $result['target'], 'via' => $result['via']])->log();
+
+        return new JsonResponse(['data' => $result]);
+    }
+
+    /** LuckPerms jar detection + live state. */
+    #[Endpoint('Get Minecraft LuckPerms status', 'Detects a LuckPerms jar in plugins/ and reports the live server state.')]
+    #[ScribeResponse(['data' => ['installed' => true, 'jar' => 'LuckPerms-Bukkit-5.4.jar', 'state' => 'running', 'online' => true]], status: 200)]
+    public function luckpermsIndex(MinecraftReadRequest $request, Server $server): JsonResponse
+    {
+        return new JsonResponse(['data' => $this->luckperms->status($server)]);
+    }
+
+    /** One-click LuckPerms install from Modrinth (latest compatible jar). */
+    #[Endpoint('Install Minecraft LuckPerms', 'Installs the latest compatible LuckPerms plugin jar from Modrinth. The server is stopped for the install and restarted if it was online; otherwise start it to load the plugin.')]
+    #[ScribeResponse(['data' => ['installed' => ['LuckPerms-Bukkit-5.4.jar'], 'version_number' => '5.4', 'note' => 'LuckPerms installed. Restart the server to load it.', 'power' => ['was_online' => true, 'restarted' => true, 'note' => 'The server was stopped for the install and started again.']]], status: 200)]
+    public function luckpermsInstall(MinecraftInstallRequest $request, Server $server): JsonResponse
+    {
+        throw_if($this->luckperms->jar($server) !== null, HttpException::class, 422, 'LuckPerms is already installed in plugins/.');
+        $loader = $this->installer->recordedSoftware($server)['software'] ?? 'paper';
+        $gameVersion = $this->installer->variable($server, 'MINECRAFT_VERSION');
+        $candidates = $this->modrinth->versions('luckperms', ModrinthClient::compatibleLoaders('plugin', $loader), $gameVersion);
+        $chosen = null;
+        foreach ($candidates as $candidate) {
+            if (ModrinthClient::installable('plugin', $candidate)
+                && ModrinthClient::primaryFile($candidate, 'jar') !== null) {
+                $chosen = $candidate;
+                break;
+            }
+        }
+        throw_if($chosen === null, HttpException::class, 422, 'Modrinth has no LuckPerms build for loader '.$loader.($gameVersion ? ' and Minecraft '.$gameVersion : '').'. Install it from the Plugins page instead.');
+
+        $result = $this->guarded($request, $server, 'the LuckPerms install', fn (): array => $this->catalog->installJar(
+            $server,
+            'plugin',
+            is_string($chosen['id'] ?? null) ? $chosen['id'] : '',
+            $loader,
+            $gameVersion,
+            false,
+        ));
+
+        Activity::event('server:minecraft.luckperms-install')->subject($server)
+            ->property(['version_number' => $chosen['version_number'] ?? null, 'restarted' => $result['power']['restarted']])->log();
+
+        return new JsonResponse(['data' => [
+            'installed' => $result['installed'] ?? [],
+            'version_number' => $chosen['version_number'] ?? null,
+            'note' => $result['power']['restarted']
+                ? 'LuckPerms installed and the server was restarted to load it.'
+                : 'LuckPerms installed. Start or restart the server to load it.',
+            'power' => $result['power'],
+        ]]);
+    }
+
+    /** Structured LuckPerms command (groups/permissions), sent to console. */
+    #[Endpoint('Run Minecraft LuckPerms command', 'Sends one structured lp command (group create/delete, permission set/unset, user parent add/remove, list groups) to the running server. Command output appears in the console; the panel cannot read it back.')]
+    #[BodyParam('action', 'string', 'group-create, group-delete, group-permission-set, group-permission-unset, user-parent-add, user-parent-remove, user-permission-set, user-permission-unset or list-groups.', required: true, example: 'group-create')]
+    #[BodyParam('group', 'string', 'Group name.', required: false, example: 'vip', nullable: true)]
+    #[BodyParam('player', 'string', 'Player name.', required: false, example: 'Steve', nullable: true)]
+    #[BodyParam('permission', 'string', 'Permission node, e.g. essentials.fly.', required: false, example: 'essentials.fly', nullable: true)]
+    #[BodyParam('value', 'boolean', 'Permission value for set actions.', required: false, example: true, nullable: true)]
+    #[BodyParam('confirm', 'boolean', 'Must be true for group-delete; the UI confirms in-page first.', required: false, example: true)]
+    #[ScribeResponse(['data' => ['action' => 'group-create', 'command' => 'lp creategroup vip', 'note' => 'Command sent. LuckPerms output appears in the console — check there to verify.']], status: 200)]
+    public function luckpermsCommand(MinecraftConsoleRequest $request, Server $server): JsonResponse
+    {
+        $action = $request->string('action')->toString();
+        if ($action === 'group-delete') {
+            throw_unless($request->boolean('confirm'), HttpException::class, 422, 'Confirm deleting the group first.');
+        }
+        $command = $this->luckperms->act($server, $action, [
+            'group' => $request->input('group'),
+            'player' => $request->input('player'),
+            'permission' => $request->input('permission'),
+            'value' => $request->input('value'),
+        ]);
+
+        Activity::event('server:minecraft.luckperms-command')->subject($server)
+            ->property(['action' => $action, 'command' => $command])->log();
+
+        return new JsonResponse(['data' => [
+            'action' => $action,
+            'command' => $command,
+            'note' => 'Command sent. LuckPerms output appears in the console — check there to verify.',
+        ]]);
+    }
+
+    /** Crash auto-restart settings + real crash reports + latest.log tail. */
+    #[Endpoint('Get Minecraft crash settings and reports', 'Returns crash auto-restart settings, the real crash-reports/*.txt listing and the tail of logs/latest.log.')]
+    #[ScribeResponse(['data' => ['settings' => ['enabled' => true, 'max_restarts_per_hour' => 3, 'backoff_seconds' => 30, 'last_state' => 'running', 'restart_count' => 1, 'last_crash_at' => '2026-12-12T12:00:00+00:00', 'last_restart_at' => '2026-12-12T12:01:00+00:00', 'pending_restart_at' => null], 'reports' => [['name' => 'crash-2026-12-12_12.00.00-server.txt', 'size' => 1234, 'modified_at' => '2026-12-12']], 'latest_log' => '[12:00:00] [Server thread/INFO]: Done']], status: 200)]
+    public function crashIndex(MinecraftReadRequest $request, Server $server): JsonResponse
+    {
+        $settings = $this->crash->settings($server);
+
+        return new JsonResponse(['data' => [
+            'settings' => [
+                'enabled' => (bool) $settings->enabled,
+                'max_restarts_per_hour' => (int) $settings->max_restarts_per_hour,
+                'backoff_seconds' => (int) $settings->backoff_seconds,
+                'last_state' => $settings->last_state,
+                'restart_count' => (int) $settings->restart_count,
+                'last_crash_at' => $settings->last_crash_at?->toIso8601String(),
+                'last_restart_at' => $settings->last_restart_at?->toIso8601String(),
+                'pending_restart_at' => $settings->pending_restart_at?->toIso8601String(),
+            ],
+            'reports' => $this->crash->reports($server),
+            'latest_log' => $this->crash->latestLogExcerpt($server),
+        ]]);
+    }
+
+    /** Save crash auto-restart settings. */
+    #[Endpoint('Set Minecraft crash auto-restart', 'Enables or disables crash auto-restart with a per-hour restart cap and exponential backoff.')]
+    #[BodyParam('enabled', 'boolean', 'Turn crash auto-restart on or off.', required: true, example: true)]
+    #[BodyParam('max_restarts_per_hour', 'integer', 'Restart cap per rolling hour, 1-20.', required: true, example: 3)]
+    #[BodyParam('backoff_seconds', 'integer', 'First restart delay in seconds; doubles each attempt. 0-3600.', required: true, example: 30)]
+    #[ScribeResponse(['data' => ['enabled' => true, 'max_restarts_per_hour' => 3, 'backoff_seconds' => 30]], status: 200)]
+    public function crashSettingsUpdate(MinecraftCrashSettingsRequest $request, Server $server): JsonResponse
+    {
+        $settings = $this->crash->update(
+            $server,
+            $request->boolean('enabled'),
+            $request->integer('max_restarts_per_hour'),
+            $request->integer('backoff_seconds'),
+        );
+
+        Activity::event('server:minecraft.crash-settings')->subject($server)
+            ->property(['enabled' => $settings->enabled, 'max_per_hour' => $settings->max_restarts_per_hour, 'backoff_seconds' => $settings->backoff_seconds])
+            ->log();
+
+        return new JsonResponse(['data' => [
+            'enabled' => (bool) $settings->enabled,
+            'max_restarts_per_hour' => (int) $settings->max_restarts_per_hour,
+            'backoff_seconds' => (int) $settings->backoff_seconds,
+        ]]);
+    }
+
+    /** One crash report's real content, for viewing/downloading. */
+    #[Endpoint('Get Minecraft crash report', 'Returns the real content of one crash-reports/*.txt file.')]
+    #[QueryParam('file', 'string', 'Crash report filename.', required: true, example: 'crash-2026-12-12_12.00.00-server.txt')]
+    #[ScribeResponse(['data' => ['name' => 'crash-2026-12-12_12.00.00-server.txt', 'content' => '---- Minecraft Crash Report ----']], status: 200)]
+    public function crashReport(MinecraftReadRequest $request, Server $server): JsonResponse
+    {
+        $file = $request->string('file')->toString();
+        throw_if($file === '', HttpException::class, 422, 'Choose a crash report first.');
+
+        return new JsonResponse(['data' => [
+            'name' => MinecraftInstaller::safeFilename($file),
+            'content' => $this->crash->report($server, $file),
+        ]]);
     }
 
     /**

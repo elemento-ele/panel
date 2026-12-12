@@ -10,6 +10,7 @@ use Illuminate\Database\QueryException;
 use Pterodactyl\Console\Commands\Maintenance\CleanServiceBackupFilesCommand;
 use Pterodactyl\Console\Commands\Maintenance\PruneOrphanedBackupsCommand;
 use Pterodactyl\Console\Commands\Schedule\ProcessRunnableCommand;
+use Pterodactyl\Console\Commands\Server\CrashWatchCommand;
 use Pterodactyl\Contracts\Telemetry\SendsTelemetry;
 use Pterodactyl\Models\ActivityLog;
 use Pterodactyl\Models\Setting;
@@ -24,6 +25,8 @@ final class Scheduler
 
         // Execute scheduled commands for servers every minute, as if there was a normal cron running.
         $schedule->command(ProcessRunnableCommand::class)->everyMinute()->withoutOverlapping(60)->onOneServer();
+        // Crash auto-restart watcher: poll Wings state for enabled servers.
+        $schedule->command(CrashWatchCommand::class)->everyMinute()->withoutOverlapping(60)->onOneServer();
         $schedule->command(CleanServiceBackupFilesCommand::class)->daily()->withoutOverlapping();
 
         if (config('backups.prune_age')) {

@@ -490,6 +490,29 @@ const serverChildren = [
     }),
     createRoute({
         getParentRoute: () => serverRoute,
+        path: 'players',
+        staticData: { nav: { label: 'Players', permission: 'file.*', icon: 'users', group: 'Minecraft' } },
+        beforeLoad: requireServerPermission('file.*'),
+        component: componentRoute(() => import('@/components/server/minecraft/PlayersPage')),
+    }),
+    createRoute({
+        getParentRoute: () => serverRoute,
+        path: 'access',
+        staticData: {
+            nav: { label: 'Whitelist & Bans', permission: 'file.*', icon: 'shield-check', group: 'Minecraft' },
+        },
+        beforeLoad: requireServerPermission('file.*'),
+        component: componentRoute(() => import('@/components/server/minecraft/AccessPage')),
+    }),
+    createRoute({
+        getParentRoute: () => serverRoute,
+        path: 'luckperms',
+        staticData: { nav: { label: 'LuckPerms', permission: 'file.*', icon: 'key-round', group: 'Minecraft' } },
+        beforeLoad: requireServerPermission('file.*'),
+        component: componentRoute(() => import('@/components/server/minecraft/LuckPermsPage')),
+    }),
+    createRoute({
+        getParentRoute: () => serverRoute,
         path: 'properties',
         staticData: { nav: { label: 'Properties', permission: 'file.*', icon: 'file-text', group: 'Minecraft' } },
         beforeLoad: requireServerPermission('file.*'),
