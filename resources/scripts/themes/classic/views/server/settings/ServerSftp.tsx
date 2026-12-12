@@ -1,5 +1,7 @@
-import { Button, Card, CopyOnClick, Input, ip, Label } from '@/sdk';
+import { Server } from 'lucide-react';
+import { Card, CopyOnClick, Input, ip, Label } from '@/sdk';
 import type { ViewProps } from '@/sdk/theme';
+import { darkButton } from '../../shared/Hostimet';
 
 export default function ServerSftp({ model, className }: ViewProps<'server.sftp'>) {
     if (!model.allowed) {
@@ -9,7 +11,7 @@ export default function ServerSftp({ model, className }: ViewProps<'server.sftp'
     const host = `${ip(model.ip)}:${model.port}`;
 
     return (
-        <Card title='SFTP Details' className={className}>
+        <Card title='SFTP Details' icon={Server} className={className}>
             <div>
                 <Label>Server Address</Label>
                 <CopyOnClick text={`sftp://${host}`}>
@@ -22,19 +24,15 @@ export default function ServerSftp({ model, className }: ViewProps<'server.sftp'
                     <Input type='text' value={model.username} readOnly />
                 </CopyOnClick>
             </div>
-            <div className='mt-6 flex items-center'>
-                <div className='flex-1'>
-                    <div className='border-l-4 border-accent p-3'>
-                        <p className='text-xs text-foreground'>
-                            Your SFTP password is the same as the password you use to access this panel.
-                        </p>
-                    </div>
+            <div className='mt-6 flex flex-wrap items-center gap-4'>
+                <div className='min-w-48 flex-1 border-l-4 border-primary py-1 pl-3'>
+                    <p className='text-xs text-muted-foreground'>
+                        Your SFTP password is the same as the password you use to access this panel.
+                    </p>
                 </div>
-                <div className='ml-4'>
-                    <a href={`sftp://${model.username}@${host}`}>
-                        <Button.Text isSecondary>Launch SFTP</Button.Text>
-                    </a>
-                </div>
+                <a href={`sftp://${model.username}@${host}`} className={darkButton}>
+                    Launch SFTP
+                </a>
             </div>
         </Card>
     );

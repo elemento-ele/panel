@@ -59,6 +59,8 @@ export interface AccountLayoutModel {
  */
 export interface ServerLayoutModel {
     readonly name: string;
+    /** The primary allocation as "host:port", for the shell's server block. */
+    readonly address: string | null;
     readonly identifier: string;
     readonly uuid: string;
     /** The server's id in the admin area. */

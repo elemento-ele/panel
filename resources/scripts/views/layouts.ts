@@ -7,6 +7,8 @@ import { useLogout } from '@/api/auth/queries';
 import { useCurrentServer } from '@/api/server/queries';
 import type { Server } from '@/api/server/types';
 import { useSiteSettings } from '@/api/settings/queries';
+import { relationshipData } from '@/api/relationships';
+import { ip } from '@/lib/formatters';
 import { SCREEN_ROOTS } from '@/extensions/registry';
 import type { CorePanelDestination } from '@/sdk/navigation';
 import { useBrandLogo } from './brand';
@@ -75,6 +77,8 @@ export interface AccountLayoutModel {
  */
 export interface ServerLayoutModel {
     readonly name: string;
+    /** The primary allocation as "host:port", for the shell's server block. */
+    readonly address: string | null;
     readonly identifier: string;
     readonly uuid: string;
     /** The server's id in the admin area. */
@@ -151,10 +155,10 @@ function useAccountLayoutModel(): AccountLayoutModel {
 
 const adminLink = (internalId: number, order: number): NavItem => ({
     id: 'admin',
-    label: 'Open Admin Area',
+    label: 'Admin view',
     destination: { to: '/panel/servers/$id', params: { id: String(internalId) } },
     icon: 'external-link',
-    group: null,
+    group: 'Configuration',
     order,
     exact: false,
 });
@@ -185,8 +189,15 @@ function useServerFrame(): ServerLayoutModel | null {
 
         const { name, identifier, uuid, internal_id: internalId } = server.attributes;
 
+        const allocation = relationshipData(server.attributes.relationships?.allocations).find(
+            ({ attributes }) => attributes.is_default
+        );
+
         return {
             name,
+            address: allocation
+                ? `${allocation.attributes.ip_alias || ip(allocation.attributes.ip)}:${allocation.attributes.port}`
+                : null,
             identifier,
             uuid,
             internalId,
@@ -392,6 +403,7 @@ function serverLayoutFixture(
 
     return {
         name: server.attributes.name,
+        address: 'mc.example.test:25565',
         identifier: SERVER_ID,
         uuid: server.attributes.uuid,
         internalId: server.attributes.internal_id,

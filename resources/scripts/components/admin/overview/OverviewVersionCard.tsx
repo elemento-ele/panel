@@ -6,7 +6,7 @@ export default function OverviewVersionCard({ version }: { version: AdminVersion
         <Alert
             type={version.is_latest ? 'success' : 'warning'}
             title={version.is_latest ? 'Your panel is up-to-date.' : 'A panel update is available.'}
-            className='mb-6'
+            className='mb-6 rounded-2xl px-5 py-4 backdrop-blur-md hostimet-shadow-card [&_[data-part=title]]:text-base'
         >
             {version.is_latest ? (
                 <>

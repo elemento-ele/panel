@@ -12,13 +12,14 @@ import {
     type TranslationValue,
     type TranslationValues,
 } from '@/sdk';
+import { activityGridClass } from './grid';
 import ActivityMetadataButton from './ActivityMetadataButton';
 
 const activityIconClass =
-    'flex space-x-1 mx-2 transition-colors duration-100 text-muted-foreground [&_svg]:px-1 [&_svg]:py-px [&_svg]:cursor-pointer [&_svg]:h-5 [&_svg]:w-auto [&_svg]:hover:text-foreground';
+    'flex items-center gap-1 text-muted-foreground [&_svg]:h-4 [&_svg]:w-4 [&_svg]:cursor-pointer [&_svg]:transition-colors [&_svg]:hover:text-primary';
 
 const activityDescriptionClass =
-    'mt-1 text-sm break-words line-clamp-2 pr-4 [&_strong]:break-all [&_strong]:font-semibold [&_strong]:text-foreground';
+    'mt-0.5 text-sm break-words text-muted-foreground [&_strong]:break-all [&_strong]:font-semibold [&_strong]:text-foreground';
 
 /** Emphasises every value the description interpolates, apart from the counts its plurals read. */
 function wrapProperty(value: TranslationValue): TranslationValue {
@@ -47,67 +48,81 @@ const wrapProperties = (properties: ActivityProperties): TranslationValues =>
 
 export default function ActivityLogEntry({ entry }: { entry: ActivityEntry }) {
     const { actor } = entry;
+    const username = actor?.username || 'System';
 
     return (
-        <div className='grid grid-cols-10 py-4 border-b-2 border-border last:rounded-b-sm last:border-0 group'>
-            <div className='hidden sm:flex sm:col-span-1 items-center justify-center select-none'>
-                <div className='flex items-center w-10 h-10 rounded-full bg-popover overflow-hidden'>
-                    <Avatar name={actor?.username || actor?.email || 'system'} image={actor?.avatar} />
-                </div>
+        <div
+            className={cn(
+                activityGridClass,
+                'group border-b border-border py-3.5 transition-colors last:border-0 hover:bg-primary/5'
+            )}
+        >
+            <div className='flex min-w-0 items-center gap-3'>
+                {actor?.avatar ? (
+                    <span className='flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full ring-2 ring-primary/60'>
+                        <Avatar name={actor.username || actor.email || 'system'} image={actor.avatar} />
+                    </span>
+                ) : (
+                    <span
+                        aria-hidden
+                        className='flex size-9 shrink-0 items-center justify-center rounded-full hostimet-gradient text-sm font-bold text-foreground hostimet-shadow-button'
+                    >
+                        {username.charAt(0).toUpperCase()}
+                    </span>
+                )}
+                <Tooltip placement='top' content={actor?.email || 'System User'}>
+                    <span className='truncate font-semibold text-foreground'>{username}</span>
+                </Tooltip>
             </div>
-            <div className='col-span-10 sm:col-span-9 flex'>
-                <div className='flex-1 px-4 sm:px-0'>
-                    <div className='flex items-center text-foreground'>
-                        <Tooltip placement='top' content={actor?.email || 'System User'}>
-                            <span>{actor?.username || 'System'}</span>
-                        </Tooltip>
-                        <span className='text-muted-foreground'>&nbsp;&mdash;&nbsp;</span>
-                        <PanelLink
-                            destination={entry.filter}
-                            includeSearch
-                            className='transition-colors duration-75 active:text-accent hover:text-accent'
-                        >
-                            {entry.event}
-                        </PanelLink>
-                        <div className={cn(activityIconClass, 'group-hover:text-muted-foreground')}>
-                            {entry.api && (
-                                <Tooltip placement='top' content='Using API Key'>
-                                    <Terminal />
-                                </Tooltip>
-                            )}
-                            {entry.sftp && (
-                                <Tooltip placement='top' content='Using SFTP'>
-                                    <FolderOpen />
-                                </Tooltip>
-                            )}
-                            {entry.userAgent !== null && (
-                                <Tooltip content={entry.userAgent} placement='top'>
-                                    <span>
-                                        <Monitor />
-                                    </span>
-                                </Tooltip>
-                            )}
-                        </div>
-                    </div>
-                    <p className={activityDescriptionClass}>
-                        <Translate
-                            ns='activity'
-                            values={wrapProperties(entry.properties)}
-                            i18nKey={entry.event.replace(':', '.')}
-                        />
-                    </p>
-                    <div className='mt-1 flex items-center text-sm'>
-                        {entry.ip && (
-                            <span>
-                                {entry.ip}
-                                <span className='text-muted-foreground'>&nbsp;|&nbsp;</span>
-                            </span>
+            <div className='col-span-2 min-w-0 md:col-span-1'>
+                <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
+                    <PanelLink
+                        destination={entry.filter}
+                        includeSearch
+                        className='font-mono text-sm text-foreground transition-colors duration-75 hover:text-primary active:text-primary'
+                    >
+                        {entry.event}
+                    </PanelLink>
+                    <div className={activityIconClass}>
+                        {entry.api && (
+                            <Tooltip placement='top' content='Using API Key'>
+                                <Terminal />
+                            </Tooltip>
                         )}
-                        <Tooltip placement='right' content={formatDate(entry.timestamp, 'MMM Do, YYYY H:mm:ss')}>
-                            <span>{fromNow(entry.timestamp)}</span>
-                        </Tooltip>
+                        {entry.sftp && (
+                            <Tooltip placement='top' content='Using SFTP'>
+                                <FolderOpen />
+                            </Tooltip>
+                        )}
+                        {entry.userAgent !== null && (
+                            <Tooltip content={entry.userAgent} placement='top'>
+                                <span>
+                                    <Monitor />
+                                </span>
+                            </Tooltip>
+                        )}
                     </div>
                 </div>
+                <p className={activityDescriptionClass}>
+                    <Translate
+                        ns='activity'
+                        values={wrapProperties(entry.properties)}
+                        i18nKey={entry.event.replace(':', '.')}
+                    />
+                </p>
+                {/* IP and time fold under the event on narrow screens, where the columns hide. */}
+                <p className='mt-1 text-xs text-muted-foreground md:hidden'>
+                    {entry.ip && <>{entry.ip} &middot; </>}
+                    {fromNow(entry.timestamp)}
+                </p>
+            </div>
+            <p className='hidden truncate text-sm text-muted-foreground md:block'>{entry.ip ?? '—'}</p>
+            <p className='hidden text-sm whitespace-nowrap text-muted-foreground md:block'>
+                <Tooltip placement='right' content={formatDate(entry.timestamp, 'MMM Do, YYYY H:mm:ss')}>
+                    <span>{fromNow(entry.timestamp)}</span>
+                </Tooltip>
+            </p>
+            <div className='row-start-1 justify-self-end md:row-auto'>
                 {entry.hasMetadata && <ActivityMetadataButton meta={entry.properties} />}
             </div>
         </div>

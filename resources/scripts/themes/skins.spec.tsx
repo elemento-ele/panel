@@ -60,7 +60,7 @@ describe('skin layers', () => {
         registerSkins('aurora', { Card: { root: (state, below) => below('ring-1') } });
 
         expect(getSkin('Card', { titled: true, actions: false, loading: false }).classes('root')).toBe(
-            'bg-card border border-border in-data-[ui=dialog]:ring-1 in-data-[ui=dialog]:ring-border shadow-md rounded-lg ring-1'
+            'bg-card backdrop-blur-md border border-border hostimet-shadow-card in-data-[ui=dialog]:ring-1 in-data-[ui=dialog]:ring-border shadow-md rounded-lg ring-1'
         );
     });
 

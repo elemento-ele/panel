@@ -1,3 +1,4 @@
+import { FolderPlus } from 'lucide-react';
 import { Button, cn, Code, Dialog, Form, NewButton, SpinnerOverlay, useAppForm } from '@/sdk';
 import type { FileManagerModel } from '@/sdk/theme';
 
@@ -155,9 +156,15 @@ function NewDirectoryForm({ model, onClose }: { model: FileManagerModel; onClose
 
 export function NewDirectoryButton({ model }: { model: FileManagerModel }) {
     return (
-        <Dialog.Trigger trigger={({ onClick }) => <NewButton onClick={onClick}>New folder</NewButton>}>
+        <Dialog.Trigger
+            trigger={({ onClick }) => (
+                <NewButton icon={FolderPlus} color='grey' isSecondary className='h-10 px-4' onClick={onClick}>
+                    Create Directory
+                </NewButton>
+            )}
+        >
             {({ open, onClose }) => (
-                <Dialog open={open} onClose={onClose} title='Create folder'>
+                <Dialog open={open} onClose={onClose} title='Create Directory'>
                     <NewDirectoryForm model={model} onClose={onClose} />
                 </Dialog>
             )}

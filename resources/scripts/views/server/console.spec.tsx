@@ -257,8 +257,9 @@ describe('page.server.console', () => {
     it('keeps the title while hidden, and composes the blocks', async () => {
         await renderServer(<View name='page.server.console' active={false} />);
 
-        await waitFor(() => expect(screen.getByRole('heading', { name: 'Test server' })).toBeInTheDocument());
-        expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+        await waitFor(() => expect(screen.getByRole('heading', { name: 'Console' })).toBeInTheDocument());
+        // Power controls live in the sidebar, not on the console page.
+        expect(screen.queryByRole('button', { name: 'Start' })).not.toBeInTheDocument();
         expect(screen.getByText('CPU Load', { selector: 'h3' })).toBeInTheDocument();
     });
 

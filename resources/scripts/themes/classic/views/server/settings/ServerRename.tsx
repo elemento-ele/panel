@@ -1,3 +1,4 @@
+import { PencilLine } from 'lucide-react';
 import { Card, Form, SpinnerOverlay, useAppForm } from '@/sdk';
 import type { ViewProps } from '@/sdk/theme';
 
@@ -13,7 +14,7 @@ export default function ServerRename({ model, className }: ViewProps<'server.ren
 
     return (
         <div className={className}>
-            <Card title='Change Server Details' className='relative'>
+            <Card title='Change Server Details' icon={PencilLine} className='relative'>
                 <form.Subscribe selector={(state) => state.isSubmitting}>
                     {(submitting) => <SpinnerOverlay visible={submitting} />}
                 </form.Subscribe>

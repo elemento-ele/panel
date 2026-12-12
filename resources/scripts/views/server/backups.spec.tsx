@@ -193,6 +193,6 @@ describe('classic server.backups', () => {
         await renderFixture(model('noLimit'));
 
         expect(screen.getByText("Backups can't be created because this server's backup limit is 0.")).toBeVisible();
-        expect(screen.queryByRole('button', { name: 'New backup' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Create backup' })).not.toBeInTheDocument();
     });
 });

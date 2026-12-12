@@ -14,7 +14,7 @@ interface Props {
 
 const cronFieldsClass = [
     'mt-6 grid grid-cols-2 items-end gap-4 sm:grid-cols-5',
-    '[&_label]:text-xs [&_label]:text-muted-foreground',
+    '[&_label]:text-xs [&_label]:font-semibold [&_label]:tracking-wide [&_label]:text-primary/80 [&_label]:uppercase',
     '[&_input]:text-center [&_input]:font-mono',
 ].join(' ');
 
@@ -50,7 +50,7 @@ function ScheduleForm({ values, editing, onSubmit, onClose }: Omit<Props, 'open'
                 The schedule system supports the use of Cronjob syntax when defining when tasks should begin running.
                 Use the fields above to specify when these tasks should begin running.
             </p>
-            <div className='mt-6 bg-card border border-border shadow-inner p-4 rounded-lg'>
+            <div className='mt-6 rounded-2xl border border-border bg-popover/50 p-4 backdrop-blur-md'>
                 <Switch
                     label='Show Cheatsheet'
                     description='Show the cron cheatsheet for some examples.'
@@ -59,7 +59,7 @@ function ScheduleForm({ values, editing, onSubmit, onClose }: Omit<Props, 'open'
                 />
                 {showCheatsheet && <ScheduleCheatsheet />}
             </div>
-            <div className='mt-6 bg-card border border-border shadow-inner p-4 rounded-lg'>
+            <div className='mt-6 rounded-2xl border border-border bg-popover/50 p-4 backdrop-blur-md'>
                 <form.AppField name='onlyWhenOnline'>
                     {(field) => (
                         <field.SwitchField
@@ -69,7 +69,7 @@ function ScheduleForm({ values, editing, onSubmit, onClose }: Omit<Props, 'open'
                     )}
                 </form.AppField>
             </div>
-            <div className='mt-6 bg-card border border-border shadow-inner p-4 rounded-lg'>
+            <div className='mt-6 rounded-2xl border border-border bg-popover/50 p-4 backdrop-blur-md'>
                 <form.AppField name='enabled'>
                     {(field) => (
                         <field.SwitchField

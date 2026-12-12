@@ -139,6 +139,7 @@ describe('activity views from fixtures', () => {
         );
         expect(within(container).getByRole('button', { name: 'View additional event metadata' })).toBeVisible();
         expect(container).toHaveTextContent('System');
+        fireEvent.click(within(container).getByRole('button', { name: /Activity Filters/ }));
         expect(within(container).getAllByRole('combobox')).toHaveLength(1);
         unmount();
     });
@@ -211,6 +212,7 @@ describe('activity.log', () => {
         });
         expect(mocks.facets).toHaveBeenCalledWith('account');
         expect(mocks.facets).not.toHaveBeenCalledWith('server');
+        fireEvent.click(screen.getByRole('button', { name: /Activity Filters/ }));
         expect(screen.getAllByRole('combobox')).toHaveLength(1);
     });
 

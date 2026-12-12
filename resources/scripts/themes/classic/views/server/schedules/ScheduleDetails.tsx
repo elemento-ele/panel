@@ -1,20 +1,25 @@
-import { Badge, Button, cn, Dialog, formatDate, Spinner, SpinnerOverlay, type ScheduleSummary } from '@/sdk';
+import { Clock } from 'lucide-react';
+import { Badge, Button, Dialog, formatDate, Icon, Spinner, SpinnerOverlay, type ScheduleSummary } from '@/sdk';
 import type { ViewProps } from '@/sdk/theme';
+import { darkButton, glassCard, glassPanel } from '../../shared/Hostimet';
 import NewTaskButton from './NewTaskButton';
 import ScheduleCronRow from './ScheduleCronRow';
 import ScheduleDialog from './ScheduleDialog';
 
 const CronBox = ({ title, value }: { title: string; value: string }) => (
-    <div className='bg-card rounded-lg p-3'>
-        <p className='text-muted-foreground text-sm'>{title}</p>
-        <p className='text-xl font-medium text-foreground'>{value}</p>
+    <div className={`${glassPanel} p-4`}>
+        <p className='text-xs font-semibold tracking-wide text-primary/80 uppercase'>{title}</p>
+        <p className='mt-1 font-mono text-xl font-medium text-foreground'>{value}</p>
     </div>
 );
 
 function StatusBadge({ schedule }: { schedule: ScheduleSummary }) {
     if (schedule.processing) {
         return (
-            <Badge className='ml-4 flex items-center rounded-full py-px uppercase'>
+            <Badge
+                variant='soft'
+                className='ml-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold'
+            >
                 <Spinner />
                 Processing
             </Badge>
@@ -23,10 +28,15 @@ function StatusBadge({ schedule }: { schedule: ScheduleSummary }) {
 
     return (
         <Badge
-            tone={schedule.active ? 'success' : 'danger'}
-            className={cn('ml-4 rounded-full py-px uppercase', schedule.active ? 'bg-success/90' : 'bg-destructive/90')}
+            tone={schedule.active ? 'success' : 'neutral'}
+            variant='soft'
+            className='ml-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold'
         >
-            {schedule.active ? 'Active' : 'Inactive'}
+            <span
+                aria-hidden
+                className={`size-1.5 rounded-full ${schedule.active ? 'bg-success' : 'bg-muted-foreground'}`}
+            />
+            {schedule.active ? 'Active' : 'Paused'}
         </Badge>
     );
 }
@@ -40,57 +50,58 @@ export default function ScheduleDetails({ model, className, children }: ViewProp
 
     return (
         <div className={className}>
-            <ScheduleCronRow cron={schedule.cron} className='sm:hidden bg-card rounded-lg mb-4 p-3' />
-            <div className='rounded-lg shadow-sm'>
-                <div className='sm:flex items-center bg-muted p-3 sm:p-6 border-b-4 border-border rounded-t-sm'>
-                    <div className='flex-1'>
-                        <h3 className='flex items-center text-foreground text-2xl'>
+            <ScheduleCronRow cron={schedule.cron} className={`${glassPanel} mb-4 p-4 sm:hidden`} />
+            <section className={`${glassCard} overflow-hidden`}>
+                <div className='flex flex-wrap items-center gap-4 border-b border-border px-5 py-5'>
+                    <span className='flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary [&_svg]:size-5'>
+                        <Icon icon={Clock} aria-hidden />
+                    </span>
+                    <div className='min-w-0 flex-1'>
+                        <h3 className='flex flex-wrap items-center font-header text-2xl font-bold tracking-wide text-foreground'>
                             {schedule.name}
                             <StatusBadge schedule={schedule} />
                         </h3>
-                        <p className='mt-1 text-sm text-foreground'>
+                        <p className='mt-1 text-sm text-muted-foreground'>
                             Last run at:&nbsp;
                             <RunTime at={schedule.lastRunAt} />
-                            <span className='ml-4 pl-4 border-l-4 border-border py-px'>
+                            <span className='ml-4 border-l border-border py-px pl-4'>
                                 Next run at:&nbsp;
                                 <RunTime at={schedule.nextRunAt} />
                             </span>
                         </p>
                     </div>
-                    <div className='flex sm:block mt-3 sm:mt-0'>
-                        {model.canUpdate && (
-                            <>
-                                <Dialog.Trigger
-                                    trigger={({ onClick }) => (
-                                        <Button.Text className='flex-1 mr-4' onClick={onClick}>
-                                            Edit
-                                        </Button.Text>
-                                    )}
-                                >
-                                    {(dialog) => (
-                                        <ScheduleDialog
-                                            {...dialog}
-                                            values={model.values}
-                                            editing
-                                            onSubmit={actions.update}
-                                        />
-                                    )}
-                                </Dialog.Trigger>
-                                <NewTaskButton form={model.taskForm} onSubmit={actions.createTask} className='flex-1' />
-                            </>
-                        )}
-                    </div>
+                    {model.canUpdate && (
+                        <div className='flex gap-2'>
+                            <Dialog.Trigger
+                                trigger={({ onClick }) => (
+                                    <button type='button' className={darkButton} onClick={onClick}>
+                                        Edit
+                                    </button>
+                                )}
+                            >
+                                {(dialog) => (
+                                    <ScheduleDialog
+                                        {...dialog}
+                                        values={model.values}
+                                        editing
+                                        onSubmit={actions.update}
+                                    />
+                                )}
+                            </Dialog.Trigger>
+                            <NewTaskButton form={model.taskForm} onSubmit={actions.createTask} />
+                        </div>
+                    )}
                 </div>
-                <div className='hidden sm:grid grid-cols-5 md:grid-cols-5 gap-4 mb-4 mt-4'>
+                <div className='hidden grid-cols-5 gap-4 px-5 pt-5 sm:grid'>
                     <CronBox title='Minute' value={schedule.cron.minute} />
                     <CronBox title='Hour' value={schedule.cron.hour} />
                     <CronBox title='Day (Month)' value={schedule.cron.dayOfMonth} />
                     <CronBox title='Month' value={schedule.cron.month} />
                     <CronBox title='Day (Week)' value={schedule.cron.dayOfWeek} />
                 </div>
-                {children}
-            </div>
-            <div className='mt-6 flex sm:justify-end'>
+                <div className='p-5'>{children}</div>
+            </section>
+            <div className='mt-6 flex gap-3 sm:justify-end'>
                 {model.canDelete && (
                     <Dialog.ConfirmTrigger
                         title='Delete Schedule'
@@ -100,11 +111,7 @@ export default function ScheduleDetails({ model, className, children }: ViewProp
                             close();
                         }}
                         trigger={({ onClick }) => (
-                            <Button.Danger
-                                isSecondary
-                                className='flex-1 sm:flex-none mr-4 border-transparent'
-                                onClick={onClick}
-                            >
+                            <Button.Danger isSecondary className='flex-1 sm:flex-none' onClick={onClick}>
                                 Delete
                             </Button.Danger>
                         )}
@@ -117,7 +124,6 @@ export default function ScheduleDetails({ model, className, children }: ViewProp
                     <>
                         <SpinnerOverlay visible={model.running} size='large' />
                         <Button
-                            isSecondary
                             className='flex-1 sm:flex-none'
                             disabled={schedule.processing || model.running}
                             onClick={() => void actions.run()}

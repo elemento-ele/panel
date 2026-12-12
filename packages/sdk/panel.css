@@ -3,6 +3,7 @@
  * The panel builds it from resources/scripts/assets/tailwind.css; a theme that uses Tailwind builds
  * it from theme-entry.css with its own classes added, and the panel links that build after its own.
  */
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&display=swap');
 @import 'tailwindcss';
 @import './theme-tokens.css';
 
@@ -48,9 +49,9 @@
     --spinner-overlay-opacity: 45%;
 
     /* Layout: bridged to the `panel`, `auth` and `sidebar` container utilities (max-w-panel, w-sidebar, …). */
-    --layout-content-width: 75rem;
+    --layout-content-width: 86rem;
     --layout-auth-width: 43.75rem;
-    --layout-sidebar-width: 16rem;
+    --layout-sidebar-width: 16.5rem;
     /* The least space beside page content; the `page-width` utility applies both. */
     --layout-gutter: calc(var(--spacing) * 4);
     /* The space above and below a page's content. */
@@ -106,26 +107,26 @@
 .dark {
     /* DARK - Hostimet: deep navy surfaces with an orange accent, matching hostimet site. */
     --color-scheme: dark;
-    --background: #070b14;
+    --background: #05080f;
     --foreground: #f1f5f9;
-    --card: #0b1220;
+    --card: rgb(13 20 38 / 0.72);
     --card-foreground: #f1f5f9;
-    --popover: #101a2e;
+    --popover: rgb(16 26 46 / 0.92);
     --popover-foreground: #f1f5f9;
-    --primary: #f97316;
+    --primary: #ff7a1a;
     --primary-foreground: #ffffff;
-    --secondary: #16223a;
+    --secondary: rgb(22 34 58 / 0.8);
     --secondary-foreground: #e2e8f0;
-    --muted: #0d1626;
+    --muted: rgb(13 22 38 / 0.66);
     --muted-foreground: #94a3b8;
     --accent: #fb923c;
     --accent-foreground: #ffffff;
     --destructive: oklch(0.637 0.237 25.331);
     --destructive-foreground: var(--primary-foreground);
     --border: rgb(148 163 184 / 0.16);
-    --input: #0d1424;
+    --input: rgb(10 16 30 / 0.78);
     --input-border: rgb(148 163 184 / 0.22);
-    --ring: #f97316;
+    --ring: #ff7a1a;
     --chart-1: #fb923c;
     --chart-2: oklch(0.852 0.199 91.936);
     --chart-3: var(--primary);
@@ -180,6 +181,65 @@
     --editor-syntax-operator: #f29e74;
     --editor-syntax-string: #bae67e;
     --editor-syntax-invalid: #ff3333;
+}
+
+/*
+ * Hostimet backdrop: deep navy Minecraft scene recreated with gradients - large
+ * floating blocky shapes, faint mob silhouettes (soft dark blocks) and tiny
+ * orange ember particles - fixed behind the whole app, subtle under glass.
+ */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(circle 2px at 12% 22%, rgb(255 140 50 / 0.85), transparent 60%),
+        radial-gradient(circle 1.5px at 28% 68%, rgb(255 140 50 / 0.7), transparent 60%),
+        radial-gradient(circle 2px at 44% 14%, rgb(255 160 70 / 0.8), transparent 60%),
+        radial-gradient(circle 1.5px at 61% 82%, rgb(255 140 50 / 0.65), transparent 60%),
+        radial-gradient(circle 2px at 76% 30%, rgb(255 150 60 / 0.85), transparent 60%),
+        radial-gradient(circle 1.5px at 88% 58%, rgb(255 140 50 / 0.7), transparent 60%),
+        radial-gradient(circle 2px at 94% 12%, rgb(255 160 70 / 0.75), transparent 60%),
+        radial-gradient(circle 1.5px at 6% 86%, rgb(255 140 50 / 0.6), transparent 60%),
+        radial-gradient(circle 1.5px at 52% 46%, rgb(255 150 60 / 0.55), transparent 60%),
+        radial-gradient(circle 2px at 36% 92%, rgb(255 140 50 / 0.7), transparent 60%),
+        linear-gradient(135deg, rgb(20 34 64 / 0.55) 0 18%, transparent 18% 100%),
+        linear-gradient(225deg, rgb(16 28 54 / 0.5) 0 14%, transparent 14% 100%),
+        linear-gradient(45deg, transparent 62%, rgb(18 30 58 / 0.45) 62% 78%, transparent 78%),
+        radial-gradient(ellipse 60% 45% at 78% 8%, rgb(28 48 92 / 0.5), transparent 70%),
+        radial-gradient(ellipse 55% 40% at 12% 92%, rgb(24 40 78 / 0.45), transparent 70%),
+        linear-gradient(180deg, #070d1d 0%, #05080f 55%, #04060c 100%);
+}
+body::after {
+    /* Faint blocky shapes: rotated squares at low opacity, like floating Minecraft blocks. */
+    content: '';
+    position: fixed;
+    inset: -10%;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.5;
+    background:
+        conic-gradient(from 45deg at 18% 30%, rgb(30 50 96 / 0.35) 0 25%, transparent 25% 100%),
+        conic-gradient(from 45deg at 84% 22%, rgb(26 44 86 / 0.3) 0 25%, transparent 25% 100%),
+        conic-gradient(from 45deg at 68% 78%, rgb(22 38 76 / 0.28) 0 25%, transparent 25% 100%),
+        conic-gradient(from 45deg at 30% 84%, rgb(26 44 86 / 0.25) 0 25%, transparent 25% 100%);
+    background-size:
+        340px 340px,
+        460px 460px,
+        520px 520px,
+        400px 400px;
+    background-repeat: no-repeat;
+    background-position:
+        4% 12%,
+        92% 6%,
+        78% 88%,
+        10% 92%;
+}
+.dark body,
+body {
+    background-color: var(--background);
 }
 
 /* Scrollbars: `--scrollbar-thumb-fill` at rest, `--scrollbar-thumb` on hover and for `scrollbar-color`. */
@@ -361,4 +421,68 @@ body {
 
 ::-webkit-scrollbar-corner {
     background: transparent;
+}
+
+/* Hostimet brand paint: gradients and shadows the design-token lint keeps out of class strings. */
+.hostimet-gradient {
+    background-image: linear-gradient(180deg, #ffa03d, #ff7a1a);
+}
+.hostimet-gradient-hover:hover {
+    background-image: linear-gradient(180deg, #ffb25e, #ff8a33);
+}
+.hostimet-gradient-soft {
+    background-image: linear-gradient(180deg, rgb(255 160 61 / 0.35), rgb(255 122 26 / 0.18));
+}
+.hostimet-gradient-bar {
+    background-image: linear-gradient(90deg, #ff7a1a, #ffa03d);
+}
+.hostimet-shadow-card {
+    box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
+}
+.hostimet-shadow-card-soft {
+    box-shadow: 0 18px 50px rgb(0 0 0 / 0.3);
+}
+.hostimet-shadow-orange {
+    box-shadow: 0 10px 28px rgb(255 122 26 / 0.35);
+}
+.hostimet-shadow-chip {
+    box-shadow: 0 10px 28px rgb(255 122 26 / 0.25);
+}
+.hostimet-shadow-button {
+    box-shadow: 0 8px 20px rgb(255 122 26 / 0.35);
+}
+.hostimet-nav-item[data-status='active'] {
+    background-image: linear-gradient(90deg, rgb(255 122 26 / 0.32), rgb(255 122 26 / 0.12));
+    color: #fff;
+    box-shadow: inset 2px 0 0 #ff7a1a;
+}
+.hostimet-tab-active {
+    color: #fff;
+    box-shadow: inset 0 -2px 0 #ff7a1a;
+}
+.hostimet-banner {
+    background-image:
+        repeating-linear-gradient(90deg, rgb(255 255 255 / 0.045) 0 1px, transparent 1px 56px),
+        repeating-linear-gradient(0deg, rgb(255 255 255 / 0.045) 0 1px, transparent 1px 56px),
+        radial-gradient(560px 220px at 88% -30%, rgb(255 122 26 / 0.5), transparent 62%),
+        radial-gradient(460px 240px at -10% 125%, rgb(255 160 61 / 0.28), transparent 58%),
+        linear-gradient(135deg, #1c2b54 0%, #111c3c 48%, #0a1024 100%);
+}
+.hostimet-banner-fade {
+    background-image: linear-gradient(to top, rgb(9 14 32 / 0.9), transparent);
+}
+.hostimet-text-shadow {
+    text-shadow: 0 2px 14px rgb(0 0 0 / 0.55);
+}
+.hostimet-section-label {
+    font-size: 11px;
+    letter-spacing: 0.28em;
+}
+.hostimet-tagline {
+    font-size: 8px;
+    letter-spacing: 0.32em;
+}
+.hostimet-nav-section {
+    font-size: 10px;
+    letter-spacing: 0.28em;
 }

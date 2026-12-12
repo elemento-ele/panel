@@ -29,8 +29,8 @@ interface Selection {
 const PermissionRowContainer = ({ className, ...props }: ComponentProps<'label'> & { htmlFor: string }) => (
     <label
         className={cn(
-            'flex items-center border border-transparent rounded-lg md:p-2 transition-colors duration-75 normal-case',
-            '[&:not(.disabled)]:cursor-pointer [&:not(.disabled):hover]:border-border [&:not(.disabled):hover]:bg-background',
+            'flex items-center border border-transparent rounded-xl md:p-2 transition-colors duration-75 normal-case',
+            '[&:not(.disabled)]:cursor-pointer [&:not(.disabled):hover]:border-primary/30 [&:not(.disabled):hover]:bg-popover/60',
             'not-first-of-type:mt-4 sm:not-first-of-type:mt-2',
             '[&.disabled]:opacity-50',
             className
@@ -120,7 +120,7 @@ function PermissionGroup({
             className={className}
             title={
                 <div className='flex items-center'>
-                    <p className='text-sm uppercase flex-1'>{group.name}</p>
+                    <p className='flex-1 text-sm font-bold tracking-wide text-primary uppercase'>{group.name}</p>
                     {model.canEdit && editable.length > 0 && (
                         <SelectAll
                             permissions={editable}
@@ -185,13 +185,13 @@ function FormContent({
                     <Form form={form}>
                         <SpinnerOverlay visible={submitting || model.saving} />
                         <div className='flex justify-between'>
-                            <h2 className='text-2xl'>{title}</h2>
+                            <h2 className='font-header text-2xl font-bold tracking-wide text-foreground'>{title}</h2>
                             <div>
                                 <SubmitButton form={form} model={model} />
                             </div>
                         </div>
                         {model.restricted && (
-                            <div className='mt-4 pl-4 py-2 border-l-4 border-accent'>
+                            <div className='mt-4 rounded-r-2xl border border-border border-l-4 border-l-primary bg-card/80 px-4 py-3 backdrop-blur-md'>
                                 <p className='text-sm text-muted-foreground'>
                                     Only permissions which your account is currently assigned may be selected when
                                     creating or modifying other users.
@@ -221,7 +221,9 @@ function FormContent({
                             className='mt-6'
                             title={
                                 <div className='flex items-center justify-between'>
-                                    <span className='text-sm uppercase'>All Permissions</span>
+                                    <span className='text-sm font-bold tracking-wide text-primary uppercase'>
+                                        All Permissions
+                                    </span>
                                     {model.editable.length > 0 && (
                                         <div className='flex items-center gap-2 text-sm'>
                                             <SelectAll

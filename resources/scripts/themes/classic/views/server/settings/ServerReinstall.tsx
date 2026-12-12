@@ -1,3 +1,4 @@
+import { RotateCcw } from 'lucide-react';
 import { Button, Card, cn, Dialog } from '@/sdk';
 import type { ViewProps } from '@/sdk/theme';
 
@@ -7,11 +8,11 @@ export default function ServerReinstall({ model, className }: ViewProps<'server.
     }
 
     return (
-        <Card title='Reinstall Server' className={cn('relative', className)}>
-            <p className='text-sm'>
+        <Card title='Reinstall Server' icon={RotateCcw} className={cn('relative', className)}>
+            <p className='text-sm text-muted-foreground'>
                 Reinstalling your server will stop it, and then re-run the installation script that initially set it
                 up.&nbsp;
-                <strong className='font-medium'>
+                <strong className='font-semibold text-foreground'>
                     Some files may be deleted or modified during this process, please back up your data before
                     continuing.
                 </strong>

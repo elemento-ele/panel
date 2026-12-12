@@ -1,16 +1,8 @@
-import { Clock, CloudDownload, CloudUpload, Cpu, HardDrive, MemoryStick, Wifi } from 'lucide-react';
-import { bytesToString, cn, CopyOnClick, Stat } from '@/sdk';
-import type { ServerRunState, ServerStatMetric, UiTone, ViewProps } from '@/sdk/theme';
-
-const tile = 'col-span-3 md:col-span-2 lg:col-span-6';
-
-function uptimeTone(state: ServerRunState | null): UiTone {
-    if (state === 'running') {
-        return 'neutral';
-    }
-
-    return state === 'offline' ? 'danger' : 'warning';
-}
+import type { ReactNode } from 'react';
+import { Clock, CloudDownload, CloudUpload, Cpu, Database, MemoryStick, Wifi, type LucideIcon } from 'lucide-react';
+import { bytesToString, cn, CopyOnClick, Icon } from '@/sdk';
+import type { ServerRunState, ServerStatMetric, ViewProps } from '@/sdk/theme';
+import { glassCard, glassPanel } from '../../shared/Hostimet';
 
 /** "1d 2h 3m", or "2h 3m 4s" under a day. */
 function UptimeDuration({ seconds }: { seconds: number }) {
@@ -46,69 +38,130 @@ function Uptime({ state, uptime }: { state: ServerRunState | null; uptime: numbe
     return state.charAt(0).toUpperCase() + state.slice(1);
 }
 
-const limitText = (limit: string | null) => <>/ {limit || <>&infin;</>}</>;
+const barClass = (metric: ServerStatMetric) => {
+    if (metric.alarm === 'danger') {
+        return 'bg-destructive';
+    }
 
+    return metric.alarm === 'warning' ? 'bg-warning' : 'hostimet-gradient-bar';
+};
+
+interface UsageCardProps {
+    icon: LucideIcon;
+    label: string;
+    value: ReactNode;
+    limit: ReactNode;
+    /** 0-100 for the orange progress bar. */
+    percent: number;
+    metric: ServerStatMetric;
+    unavailable?: boolean;
+}
+
+/** The design's stat card: label and big value left, orange icon chip right, progress bar below. */
+function UsageCard({ icon, label, value, limit, percent, metric, unavailable = false }: UsageCardProps) {
+    return (
+        <div className={cn(glassCard, 'p-5')}>
+            <div className='flex items-start justify-between gap-4'>
+                <div className='min-w-0'>
+                    <p className='text-sm text-muted-foreground'>{label}</p>
+                    <p className='mt-1 truncate text-xl font-bold text-foreground'>
+                        <span className={unavailable ? 'text-muted-foreground' : undefined}>{value}</span>{' '}
+                        <span className='text-sm font-medium text-muted-foreground'>{limit}</span>
+                    </p>
+                </div>
+                <span className='flex size-12 shrink-0 items-center justify-center rounded-xl hostimet-gradient text-foreground hostimet-shadow-orange [&_svg]:size-6'>
+                    <Icon icon={icon} aria-hidden />
+                </span>
+            </div>
+            <div
+                role='progressbar'
+                aria-label={label}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(Math.min(100, Math.max(0, percent)))}
+                className='mt-4 h-1.5 overflow-hidden rounded-full bg-popover'
+            >
+                <div
+                    className={cn('h-full rounded-full transition-[width] duration-500', barClass(metric))}
+                    style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}
+                />
+            </div>
+        </div>
+    );
+}
+
+function Detail({ icon, label, value }: { icon: LucideIcon; label: string; value: ReactNode }) {
+    return (
+        <div className={cn(glassPanel, 'flex min-w-0 items-center gap-3 px-4 py-3')}>
+            <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary [&_svg]:size-4'>
+                <Icon icon={icon} aria-hidden />
+            </span>
+            <div className='min-w-0'>
+                <p className='text-xs text-muted-foreground'>{label}</p>
+                <p className='truncate text-sm font-semibold text-foreground'>{value}</p>
+            </div>
+        </div>
+    );
+}
+
+const percentOf = (metric: ServerStatMetric) => (metric.limit ? (metric.value / metric.limit) * 100 : 0);
+const limitLabel = (limit: string | null) => `/ ${limit ?? 'Unlimited'}`;
 const bytesLimit = (limit: number) => (limit ? bytesToString(limit) : null);
-
-const tone = (metric: ServerStatMetric): UiTone => metric.alarm ?? 'neutral';
 
 export default function Stats({ model, className }: ViewProps<'server.stats'>) {
     const offline = model.state === 'offline';
     const address = model.address ?? 'n/a';
     const { cpu, memory, disk } = model;
+    // Unlimited CPU is a percent of one core, so the value itself fills the bar.
+    const cpuPercent = cpu.limit ? percentOf(cpu) : cpu.value;
+    const shownCpuPercent = offline ? 0 : cpuPercent;
 
     return (
-        <div className={cn('grid grid-cols-6 gap-2 md:gap-4', className)}>
-            <CopyOnClick text={address}>
-                <Stat icon={Wifi} label='Address' value={address} className={tile} />
-            </CopyOnClick>
-            <Stat
-                icon={Clock}
-                label='Uptime'
-                value={<Uptime state={model.state} uptime={model.uptime} />}
-                tone={uptimeTone(model.state)}
-                className={tile}
-            />
-            <Stat
-                icon={Cpu}
-                label='CPU Load'
-                value={offline ? 'Offline' : `${cpu.value.toFixed(2)}%`}
-                limit={offline ? undefined : limitText(cpu.limit ? `${cpu.limit}%` : null)}
-                tone={tone(cpu)}
-                unavailable={offline}
-                className={tile}
-            />
-            <Stat
-                icon={MemoryStick}
-                label='Memory'
-                value={offline ? 'Offline' : bytesToString(memory.value)}
-                limit={offline ? undefined : limitText(bytesLimit(memory.limit))}
-                tone={tone(memory)}
-                unavailable={offline}
-                className={tile}
-            />
-            <Stat
-                icon={HardDrive}
-                label='Disk'
-                value={bytesToString(disk.value)}
-                limit={limitText(bytesLimit(disk.limit))}
-                tone={tone(disk)}
-                className={tile}
-            />
-            <Stat
-                icon={CloudDownload}
-                label='Network (Inbound)'
-                value={offline ? 'Offline' : bytesToString(model.network.rx)}
-                unavailable={offline}
-                className={tile}
-            />
-            <Stat
-                icon={CloudUpload}
-                label='Network (Outbound)'
-                value={offline ? 'Offline' : bytesToString(model.network.tx)}
-                unavailable={offline}
-                className={tile}
-            />
+        <div className={className}>
+            <div className='grid grid-cols-1 gap-4 md:grid-cols-3'>
+                <UsageCard
+                    icon={Cpu}
+                    label='CPU Usage:'
+                    value={offline ? 'Offline' : `${cpu.value.toFixed(2)}%`}
+                    limit={offline ? '' : limitLabel(cpu.limit ? `${cpu.limit}%` : null)}
+                    percent={shownCpuPercent}
+                    metric={cpu}
+                    unavailable={offline}
+                />
+                <UsageCard
+                    icon={MemoryStick}
+                    label='Memory Usage:'
+                    value={offline ? 'Offline' : bytesToString(memory.value)}
+                    limit={offline ? '' : limitLabel(bytesLimit(memory.limit))}
+                    percent={offline ? 0 : percentOf(memory)}
+                    metric={memory}
+                    unavailable={offline}
+                />
+                <UsageCard
+                    icon={Database}
+                    label='Disk Usage:'
+                    value={bytesToString(disk.value)}
+                    limit={limitLabel(bytesLimit(disk.limit))}
+                    percent={percentOf(disk)}
+                    metric={disk}
+                />
+            </div>
+            <div className='mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+                <CopyOnClick text={address}>
+                    <Detail icon={Wifi} label='Address' value={address} />
+                </CopyOnClick>
+                <Detail icon={Clock} label='Uptime' value={<Uptime state={model.state} uptime={model.uptime} />} />
+                <Detail
+                    icon={CloudDownload}
+                    label='Network (Inbound)'
+                    value={offline ? 'Offline' : bytesToString(model.network.rx)}
+                />
+                <Detail
+                    icon={CloudUpload}
+                    label='Network (Outbound)'
+                    value={offline ? 'Offline' : bytesToString(model.network.tx)}
+                />
+            </div>
         </div>
     );
 }
