@@ -1,0 +1,316 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Pterodactyl\Tests\Pest\Unit\Services\Minecraft\MinecraftInstallersTest;
+
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Mockery;
+use Pterodactyl\Contracts\Backups\InitiatesBackups;
+use Pterodactyl\Contracts\Files\CreatesDirectories;
+use Pterodactyl\Contracts\Files\DecompressesFiles;
+use Pterodactyl\Contracts\Files\DeletesFiles;
+use Pterodactyl\Contracts\Files\ListsDirectories;
+use Pterodactyl\Contracts\Files\PullsFiles;
+use Pterodactyl\Contracts\Files\ReadsFileContents;
+use Pterodactyl\Contracts\Files\RenamesFiles;
+use Pterodactyl\Contracts\Files\WritesFileContents;
+use Pterodactyl\Contracts\Servers\UpdatesServerVariable;
+use Pterodactyl\Models\Server;
+use Pterodactyl\Services\Minecraft\CatalogInstaller;
+use Pterodactyl\Services\Minecraft\MinecraftInstaller;
+use Pterodactyl\Services\Minecraft\ModrinthClient;
+use Pterodactyl\Services\Minecraft\SoftwareCatalog;
+use Pterodactyl\Services\Minecraft\SubdomainService;
+use Pterodactyl\Tests\TestCase;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use ZipArchive;
+
+uses(TestCase::class);
+
+function installer(array $overrides = []): MinecraftInstaller
+{
+    return new MinecraftInstaller(
+        $overrides['pull'] ?? Mockery::mock(PullsFiles::class),
+        $overrides['list'] ?? Mockery::mock(ListsDirectories::class),
+        $overrides['delete'] ?? Mockery::mock(DeletesFiles::class),
+        $overrides['rename'] ?? Mockery::mock(RenamesFiles::class),
+        $overrides['decompress'] ?? Mockery::mock(DecompressesFiles::class),
+        $overrides['mkdir'] ?? Mockery::mock(CreatesDirectories::class),
+        $overrides['read'] ?? Mockery::mock(ReadsFileContents::class),
+        $overrides['write'] ?? Mockery::mock(WritesFileContents::class),
+        $overrides['backups'] ?? Mockery::mock(InitiatesBackups::class),
+        $overrides['variables'] ?? Mockery::mock(UpdatesServerVariable::class),
+    );
+}
+
+function server(): Server
+{
+    return Server::factory()->make(['owner_id' => 1, 'node_id' => 1, 'egg_id' => 1, 'allocation_id' => 1]);
+}
+
+test('modrinth search sends plugin facets with compatible loaders', function (): void {
+    Http::fake([
+        'api.modrinth.com/*' => Http::response([
+            'hits' => [['project_id' => 'Vebnzrzj', 'title' => 'LuckPerms']],
+            'total_hits' => 1,
+            'offset' => 0,
+            'limit' => 20,
+        ]),
+    ]);
+
+    $result = (new ModrinthClient)->search('plugin', 'luckperms', ['paper', 'spigot', 'bukkit'], '1.21.4');
+
+    expect($result['total_hits'])->toBe(1)
+        ->and($result['hits'][0]['title'])->toBe('LuckPerms');
+
+    Http::assertSent(function (Request $request): bool {
+        $facets = json_decode((string) $request['facets'], true);
+
+        return $facets === [['project_type:plugin'], ['categories:paper', 'categories:spigot', 'categories:bukkit'], ['versions:1.21.4']]
+            && str_contains($request->header('User-Agent')[0] ?? '', 'hostimet-panel');
+    });
+});
+
+test('primary file skips sources jars and non-modrinth urls', function (): void {
+    $version = ['files' => [
+        ['filename' => 'plugin-sources.jar', 'url' => 'https://cdn.modrinth.com/a.jar', 'primary' => true, 'file_type' => 'sources-jar'],
+        ['filename' => 'plugin.jar', 'url' => 'https://evil.example/plugin.jar', 'primary' => true, 'file_type' => null],
+        ['filename' => 'plugin.jar', 'url' => 'https://cdn.modrinth.com/data/x/plugin.jar', 'primary' => false, 'file_type' => null],
+    ]];
+
+    expect(ModrinthClient::primaryFile($version, 'jar')['url'])->toBe('https://cdn.modrinth.com/data/x/plugin.jar')
+        ->and(ModrinthClient::serverSafe(['environment' => 'client_only']))->toBeFalse()
+        ->and(ModrinthClient::serverSafe(['environment' => 'server_only']))->toBeTrue();
+});
+
+test('unsafe paths and filenames are rejected', function (): void {
+    expect(fn () => MinecraftInstaller::safePath('../server.properties'))->toThrow(HttpException::class)
+        ->and(fn () => MinecraftInstaller::safePath('/etc/passwd'))->toThrow(HttpException::class)
+        ->and(MinecraftInstaller::safePath('mods/plugin.jar'))->toBe('mods/plugin.jar')
+        ->and(MinecraftInstaller::safeFilename('../../plugin.jar'))->toBe('plugin.jar');
+});
+
+test('plugin install pulls required dependencies first into plugins folder', function (): void {
+    Http::fake([
+        'api.modrinth.com/v2/version/main' => Http::response([
+            'id' => 'main',
+            'project_id' => 'main-project',
+            'environment' => 'server_only',
+            'dependencies' => [['version_id' => 'dep', 'project_id' => 'dep-project', 'dependency_type' => 'required']],
+            'files' => [['filename' => 'main.jar', 'url' => 'https://cdn.modrinth.com/main.jar', 'primary' => true]],
+        ]),
+        'api.modrinth.com/v2/version/dep' => Http::response([
+            'id' => 'dep',
+            'project_id' => 'dep-project',
+            'environment' => 'server_only',
+            'dependencies' => [],
+            'files' => [['filename' => 'dep.jar', 'url' => 'https://cdn.modrinth.com/dep.jar', 'primary' => true]],
+        ]),
+    ]);
+
+    $pull = Mockery::mock(PullsFiles::class);
+    $pull->shouldReceive('pull')->once()->with(Mockery::type(Server::class), 'https://cdn.modrinth.com/dep.jar', '/plugins', Mockery::on(fn (array $o): bool => $o['filename'] === 'dep.jar' && $o['foreground'] === true));
+    $pull->shouldReceive('pull')->once()->with(Mockery::type(Server::class), 'https://cdn.modrinth.com/main.jar', '/plugins', Mockery::on(fn (array $o): bool => $o['filename'] === 'main.jar'));
+
+    $mkdir = Mockery::mock(CreatesDirectories::class);
+    $mkdir->shouldReceive('create')->once();
+
+    $result = (new CatalogInstaller(new ModrinthClient, installer(['pull' => $pull, 'mkdir' => $mkdir])))
+        ->installJar(server(), 'plugin', 'main', 'paper', '1.21.4', false);
+
+    expect($result['installed'])->toBe(['dep.jar', 'main.jar']);
+});
+
+test('client-only mod versions cannot be installed on a server', function (): void {
+    Http::fake([
+        'api.modrinth.com/*' => Http::response([
+            'id' => 'sodium',
+            'project_id' => 'AANobbMI',
+            'environment' => 'client_only',
+            'dependencies' => [],
+            'files' => [['filename' => 'sodium.jar', 'url' => 'https://cdn.modrinth.com/sodium.jar', 'primary' => true]],
+        ]),
+    ]);
+
+    $mkdir = Mockery::mock(CreatesDirectories::class);
+    $mkdir->shouldReceive('create')->once();
+
+    expect(fn () => (new CatalogInstaller(new ModrinthClient, installer(['mkdir' => $mkdir])))
+        ->installJar(server(), 'mod', 'sodium', 'fabric', '1.21.4', false))
+        ->toThrow(HttpException::class, 'client-only');
+});
+
+test('software catalog lists spigot as honestly unavailable', function (): void {
+    $software = collect((new SoftwareCatalog)->software())->keyBy('id');
+
+    expect($software['spigot']['available'])->toBeFalse()
+        ->and($software['spigot']['reason'])->toContain('BuildTools')
+        ->and($software['paper']['available'])->toBeTrue()
+        ->and($software['velocity']['proxy'])->toBeTrue();
+});
+
+test('paper versions and jar resolve through the fill api', function (): void {
+    Http::fake([
+        'fill.papermc.io/v3/projects/paper/versions/1.21.4/builds' => Http::response([
+            ['id' => 232, 'channel' => 'STABLE', 'downloads' => ['server:default' => ['url' => 'https://fill-data.papermc.io/paper.jar', 'checksums' => ['sha256' => 'abc123']]]],
+        ]),
+        'fill.papermc.io/v3/projects/paper/versions/1.21.4' => Http::response([
+            'version' => ['id' => '1.21.4', 'java' => ['version' => ['minimum' => 21]]],
+        ]),
+        'fill.papermc.io/v3/projects/paper' => Http::response([
+            'versions' => ['1.21' => ['1.21.4', '1.21.3']],
+        ]),
+    ]);
+
+    $catalog = new SoftwareCatalog;
+
+    expect($catalog->versions('paper')[0]['version'])->toBe('1.21.4')
+        ->and($catalog->resolve('paper', '1.21.4', null)['url'])->toBe('https://fill-data.papermc.io/paper.jar')
+        ->and($catalog->resolve('paper', '1.21.4', null)['checksum'])->toBe(['algo' => 'sha256', 'hash' => 'abc123'])
+        ->and($catalog->resolve('paper', '1.21.4', null)['java_min'])->toBe(21);
+});
+
+test('subdomains stay disabled without cloudflare configuration', function (): void {
+    config()->set('minecraft.cloudflare', ['api_token' => null, 'zone_id' => null, 'zone_name' => null]);
+
+    $service = new SubdomainService;
+
+    expect($service->configured())->toBeFalse()
+        ->and($service->list(server()))->toBe([])
+        ->and(fn () => $service->create(server(), 'play'))->toThrow(HttpException::class, 'not enabled');
+});
+
+test('world install validates level.dat and moves the old world aside', function (): void {
+    $rename = Mockery::mock(RenamesFiles::class);
+    $rename->shouldReceive('rename')->once()->with(Mockery::type(Server::class), '/', Mockery::on(
+        fn (array $files): bool => $files[0]['from'] === 'myworld.zip' && str_ends_with($files[0]['to'], '/myworld.zip')
+    ));
+    $rename->shouldReceive('rename')->once()->with(Mockery::type(Server::class), '/', Mockery::on(
+        fn (array $files): bool => $files[0]['from'] === 'world' && str_starts_with($files[0]['to'], 'world-backup-')
+    ));
+    $rename->shouldReceive('rename')->once()->with(Mockery::type(Server::class), '/', Mockery::on(
+        fn (array $files): bool => str_ends_with($files[0]['from'], '/myworld') && $files[0]['to'] === 'world'
+    ));
+
+    $list = Mockery::mock(ListsDirectories::class);
+    $list->shouldReceive('list')->andReturnUsing(function (Server $server, string $directory): array {
+        return match (true) {
+            str_ends_with($directory, '/myworld') => [['name' => 'level.dat', 'file' => true]],
+            $directory === '/' => [['name' => 'world', 'file' => false]],
+            default => [['name' => 'myworld', 'file' => false]],
+        };
+    });
+
+    $mkdir = Mockery::mock(CreatesDirectories::class);
+    $mkdir->shouldReceive('create')->once();
+    $decompress = Mockery::mock(DecompressesFiles::class);
+    $decompress->shouldReceive('decompress')->once();
+    $delete = Mockery::mock(DeletesFiles::class);
+    $delete->shouldReceive('delete')->once();
+    $read = Mockery::mock(ReadsFileContents::class);
+    $read->shouldReceive('read')->andReturn("level-name=world\n");
+
+    $installer = installer([
+        'rename' => $rename,
+        'list' => $list,
+        'mkdir' => $mkdir,
+        'decompress' => $decompress,
+        'delete' => $delete,
+        'read' => $read,
+    ]);
+
+    $result = (new CatalogInstaller(new ModrinthClient, $installer))->installWorldArchive(server(), 'myworld.zip', false);
+
+    expect($result['world'])->toBe('world')
+        ->and($result['previous_world_backup'])->toStartWith('world-backup-');
+});
+
+test('modpack install pulls server files, skips client files, writes overrides', function (): void {
+    $zipPath = tempnam(sys_get_temp_dir(), 'mrpack-test-');
+    $zip = new ZipArchive;
+    $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $zip->addFromString('modrinth.index.json', json_encode([
+        'formatVersion' => 1,
+        'game' => 'minecraft',
+        'versionId' => '1.0',
+        'name' => 'Test Pack',
+        'dependencies' => ['minecraft' => '1.21.4', 'fabric-loader' => '0.16.0'],
+        'files' => [
+            ['path' => 'mods/server-mod.jar', 'env' => ['client' => 'required', 'server' => 'required'], 'downloads' => ['https://cdn.modrinth.com/server-mod.jar']],
+            ['path' => 'mods/client-mod.jar', 'env' => ['client' => 'required', 'server' => 'unsupported'], 'downloads' => ['https://cdn.modrinth.com/client-mod.jar']],
+            ['path' => 'resourcepacks/pretty.zip', 'env' => ['client' => 'required', 'server' => 'required'], 'downloads' => ['https://cdn.modrinth.com/pretty.zip']],
+        ],
+    ], JSON_THROW_ON_ERROR));
+    $zip->addFromString('overrides/config/test.toml', "enabled=true\n");
+    $zip->addFromString('server-overrides/config/test.toml', "enabled=false\n");
+    $zip->addFromString('client-overrides/options.txt', "fov:90\n");
+    $zip->close();
+    $packBytes = file_get_contents($zipPath);
+    unlink($zipPath);
+
+    Http::fake([
+        'api.modrinth.com/v2/version/pack' => Http::response([
+            'id' => 'pack',
+            'project_id' => 'pack-project',
+            'environment' => 'client_and_server',
+            'files' => [[
+                'filename' => 'pack.mrpack',
+                'url' => 'https://cdn.modrinth.com/pack.mrpack',
+                'primary' => true,
+                'hashes' => ['sha512' => hash('sha512', $packBytes)],
+            ]],
+        ]),
+        'cdn.modrinth.com/pack.mrpack' => Http::response($packBytes),
+    ]);
+
+    $pull = Mockery::mock(PullsFiles::class);
+    $pull->shouldReceive('pull')->once()->with(
+        Mockery::type(Server::class),
+        'https://cdn.modrinth.com/server-mod.jar',
+        '/mods',
+        Mockery::on(fn (array $o): bool => $o['filename'] === 'server-mod.jar')
+    );
+
+    $list = Mockery::mock(ListsDirectories::class);
+    $list->shouldReceive('list')->with(Mockery::type(Server::class), '/mods')->andReturn([
+        ['name' => 'old-mod.jar', 'file' => true, 'size' => 10],
+    ]);
+    $delete = Mockery::mock(DeletesFiles::class);
+    $delete->shouldReceive('delete')->once()->with(Mockery::type(Server::class), '/mods', ['old-mod.jar']);
+    $mkdir = Mockery::mock(CreatesDirectories::class);
+    $mkdir->shouldReceive('create')->atLeast()->once();
+    $write = Mockery::mock(WritesFileContents::class);
+    $write->shouldReceive('write')->once()->with(Mockery::type(Server::class), '/config/test.toml', "enabled=true\n");
+    $write->shouldReceive('write')->once()->with(Mockery::type(Server::class), '/config/test.toml', "enabled=false\n");
+
+    $installer = installer(['pull' => $pull, 'list' => $list, 'delete' => $delete, 'mkdir' => $mkdir, 'write' => $write]);
+
+    $result = (new CatalogInstaller(new ModrinthClient, $installer))->installModpack(server(), 'pack', false);
+
+    expect($result['installed_files'])->toBe(1)
+        ->and($result['skipped_files'])->toBe(2)
+        ->and($result['overrides'])->toBe(2)
+        ->and($result['dependencies'])->toBe(['minecraft' => '1.21.4', 'fabric-loader' => '0.16.0'])
+        ->and($result['warnings'][0])->toContain('fabric-loader 0.16.0');
+});
+
+test('java requirements follow minecraft version and docker image', function (): void {
+    expect(SoftwareCatalog::javaForGameVersion('26.4'))->toBe(25)
+        ->and(SoftwareCatalog::javaForGameVersion('1.21.4'))->toBe(21)
+        ->and(SoftwareCatalog::javaForGameVersion('1.20.4'))->toBe(17)
+        ->and(SoftwareCatalog::javaForGameVersion('1.16.5'))->toBe(8)
+        ->and(MinecraftInstaller::javaFromImage('ghcr.io/pterodactyl/yolks:java_21'))->toBe(21)
+        ->and(MinecraftInstaller::javaFromImage('ghcr.io/pterodactyl/yolks:java_25'))->toBe(25)
+        ->and(MinecraftInstaller::javaFromImage('alpine:latest'))->toBeNull();
+});
+
+test('jar checksum verification rejects a corrupted download', function (): void {
+    Http::fake(['fill-data.papermc.io/*' => Http::response('not-the-real-jar')]);
+
+    expect(fn () => installer()->verifyDownload(
+        'https://fill-data.papermc.io/paper.jar',
+        ['algo' => 'sha256', 'hash' => hash('sha256', 'the-real-jar')]
+    ))->toThrow(HttpException::class, 'sha256 check');
+});

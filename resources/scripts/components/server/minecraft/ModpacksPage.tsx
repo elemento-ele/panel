@@ -1,14 +1,22 @@
 import { FlaskConical } from 'lucide-react';
-import { BrowseShell, MinecraftPage } from './MinecraftShell';
+import { CatalogPage } from './CatalogPage';
 
 export default function ModpacksPage() {
     return (
-        <MinecraftPage label='Minecraft modpacks' title='Modpacks' icon={FlaskConical}>
-            <BrowseShell
-                noun='modpacks'
-                installedLabel='Installed modpacks'
-                notice='The modpack installer is not enabled on this panel yet, so no catalog is loaded and nothing can be installed from here.'
-            />
-        </MinecraftPage>
+        <CatalogPage
+            type='modpack'
+            noun='modpacks'
+            label='Minecraft modpacks'
+            title='Modpacks'
+            icon={FlaskConical}
+            defaultLoader=''
+            loaders={[
+                { value: 'fabric', label: 'Fabric' },
+                { value: 'quilt', label: 'Quilt' },
+                { value: 'forge', label: 'Forge' },
+                { value: 'neoforge', label: 'NeoForge' },
+            ]}
+            notice='Live Modrinth catalog. Installing a pack replaces your mods folder (backup first) and downloads its real server files. The loader jar is not inside the pack — match it from Versions or your egg.'
+        />
     );
 }
