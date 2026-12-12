@@ -125,6 +125,84 @@ const BINARY_MIMETYPES = new Set([
     'application/wasm',
 ]);
 
+/**
+ * Extensions that are text even when Wings cannot name a mimetype for them.
+ * The panel defaults a missing Wings mime to `application/octet-stream`
+ * (FileObjectResource), so a plain `server.properties` arrives looking binary;
+ * the name is the better signal for these.
+ */
+const TEXT_EXTENSIONS = new Set([
+    'properties',
+    'txt',
+    'log',
+    'yml',
+    'yaml',
+    'json',
+    'json5',
+    'toml',
+    'cfg',
+    'conf',
+    'config',
+    'ini',
+    'env',
+    'md',
+    'markdown',
+    'xml',
+    'svg',
+    'csv',
+    'tsv',
+    'sh',
+    'bash',
+    'zsh',
+    'bat',
+    'cmd',
+    'ps1',
+    'js',
+    'mjs',
+    'cjs',
+    'ts',
+    'tsx',
+    'jsx',
+    'css',
+    'scss',
+    'html',
+    'htm',
+    'php',
+    'py',
+    'rb',
+    'go',
+    'rs',
+    'java',
+    'kt',
+    'kts',
+    'gradle',
+    'sql',
+    'lua',
+    'pl',
+    'gitignore',
+    'gitattributes',
+    'editorconfig',
+    'lock',
+    'sum',
+    'mod',
+    'snbt',
+    'mcmeta',
+    'lang',
+]);
+
+const TEXT_FILENAMES = new Set([
+    'dockerfile',
+    '.env',
+    '.gitignore',
+    '.gitattributes',
+    '.editorconfig',
+    'license',
+    'licence',
+    'readme',
+    'makefile',
+    'eula.txt',
+]);
+
 export const fileExtension = (name: string): string => {
     const base = name.slice(name.lastIndexOf('/') + 1);
     const dot = base.lastIndexOf('.');
@@ -133,6 +211,13 @@ export const fileExtension = (name: string): string => {
 };
 
 export const isBinaryFilename = (name: string): boolean => BINARY_EXTENSIONS.has(fileExtension(name));
+
+/** A name that is text by convention, whatever mimetype the listing claims. */
+export const isTextFilename = (name: string): boolean => {
+    const base = name.slice(name.lastIndexOf('/') + 1).toLowerCase();
+
+    return TEXT_FILENAMES.has(base) || TEXT_EXTENSIONS.has(fileExtension(name));
+};
 
 export const isBinaryMimetype = (mimetype: string | null | undefined): boolean => {
     if (!mimetype) {
@@ -162,7 +247,13 @@ export function editorBlockForFile(file: {
     readonly size?: number | null;
     readonly mimetype?: string | null;
 }): EditorBlock | null {
-    if (isBinaryFilename(file.name) || isBinaryMimetype(file.mimetype)) {
+    if (isBinaryFilename(file.name)) {
+        return { reason: 'binary', message: 'This is a binary file, so it cannot be edited as text.' };
+    }
+
+    // A known text name beats a generic binary mimetype: Wings reports no mime
+    // for e.g. `.properties`, and the panel defaults that to octet-stream.
+    if (!isTextFilename(file.name) && isBinaryMimetype(file.mimetype)) {
         return { reason: 'binary', message: 'This is a binary file, so it cannot be edited as text.' };
     }
 

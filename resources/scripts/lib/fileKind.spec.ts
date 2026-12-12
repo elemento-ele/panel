@@ -52,6 +52,34 @@ describe('editorBlockForFile', () => {
         expect(editorBlockForFile({ name: 'latest.log', size: MAX_EDITABLE_FILE_BYTES })).toBeNull();
     });
 
+    it('allows a properties file Wings reports as octet-stream (missing mime default)', () => {
+        // Production listing shape: Wings sends no mime for .properties and the
+        // panel defaults it to application/octet-stream. That must not block
+        // the editor — server.properties is the file people open most.
+        expect(
+            editorBlockForFile({ name: 'server.properties', size: 1187, mimetype: 'application/octet-stream' })
+        ).toBeNull();
+        expect(editorBlockForFile({ name: 'eula.txt', size: 180, mimetype: 'application/octet-stream' })).toBeNull();
+        expect(
+            editorBlockForFile({ name: 'paper-global.yml', size: 4096, mimetype: 'application/octet-stream' })
+        ).toBeNull();
+        // Unknown names with a binary mime, and jars, stay blocked.
+        expect(editorBlockForFile({ name: 'blob', size: 10, mimetype: 'application/octet-stream' })).toMatchObject({
+            reason: 'binary',
+        });
+        expect(
+            editorBlockForFile({ name: 'plugin.jar', size: 10, mimetype: 'application/octet-stream' })
+        ).toMatchObject({ reason: 'binary' });
+        // Oversized text still blocks even with a text name.
+        expect(
+            editorBlockForFile({
+                name: 'server.properties',
+                size: MAX_EDITABLE_FILE_BYTES + 1,
+                mimetype: 'application/octet-stream',
+            })
+        ).toMatchObject({ reason: 'too-large' });
+    });
+
     it('allows ordinary config files', () => {
         expect(editorBlockForFile({ name: 'paper-global.yml', size: 4096, mimetype: 'text/yaml' })).toBeNull();
         expect(editorBlockForFile({ name: 'eula.txt' })).toBeNull();
