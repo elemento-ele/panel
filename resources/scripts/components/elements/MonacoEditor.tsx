@@ -13,6 +13,8 @@ export interface Props {
     mode: string;
     onContentSaved: () => void;
     onContentChanged?: (content: string) => void;
+    /** Monaco itself failed to start; the lazy wrapper swaps in the fallback editor. */
+    onError?: () => void;
 }
 
 export interface MonacoEditorHandle {
@@ -26,17 +28,20 @@ export default function MonacoEditor({
     mode,
     onContentSaved,
     onContentChanged,
+    onError,
 }: Props) {
     const mount = useRef<HTMLDivElement | null>(null);
     const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
     const onContentSavedRef = useRef(onContentSaved);
     const onContentChangedRef = useRef(onContentChanged);
+    const onErrorRef = useRef(onError);
     const modeRef = useRef(mode);
     const [doc] = useState(initialContent ?? '');
 
     useEffect(() => {
         onContentSavedRef.current = onContentSaved;
         onContentChangedRef.current = onContentChanged;
+        onErrorRef.current = onError;
         modeRef.current = mode;
     });
 
@@ -53,30 +58,42 @@ export default function MonacoEditor({
             return;
         }
 
-        defineHostimetTheme();
+        let model: monaco.editor.ITextModel;
+        let instance: monaco.editor.IStandaloneCodeEditor;
 
-        const model = monaco.editor.createModel(doc, monacoLanguageForMime(modeRef.current));
-        const instance = monaco.editor.create(mount.current, {
-            model,
-            theme: HOSTIMET_MONACO_THEME,
-            ariaLabel: 'File editor',
-            automaticLayout: true,
-            fontFamily: 'var(--font-mono, ui-monospace, monospace)',
-            fontSize: 12,
-            lineHeight: 20,
-            // Codemirror wrapped lines; keep that instead of a horizontal scroll.
-            wordWrap: 'on',
-            tabSize: 4,
-            insertSpaces: true,
-            detectIndentation: false,
-            minimap: { enabled: false },
-            scrollBeyondLastLine: false,
-            renderWhitespace: 'selection',
-            bracketPairColorization: { enabled: false },
-            guides: { indentation: true, bracketPairs: false },
-            padding: { top: 12, bottom: 12 },
-            scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
-        });
+        try {
+            defineHostimetTheme();
+
+            model = monaco.editor.createModel(doc, monacoLanguageForMime(modeRef.current));
+            instance = monaco.editor.create(mount.current, {
+                model,
+                theme: HOSTIMET_MONACO_THEME,
+                ariaLabel: 'File editor',
+                automaticLayout: true,
+                fontFamily: 'var(--font-mono, ui-monospace, monospace)',
+                fontSize: 12,
+                lineHeight: 20,
+                // Codemirror wrapped lines; keep that instead of a horizontal scroll.
+                wordWrap: 'on',
+                tabSize: 4,
+                insertSpaces: true,
+                detectIndentation: false,
+                minimap: { enabled: false },
+                scrollBeyondLastLine: false,
+                renderWhitespace: 'selection',
+                bracketPairColorization: { enabled: false },
+                guides: { indentation: true, bracketPairs: false },
+                padding: { top: 12, bottom: 12 },
+                scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
+            });
+        } catch {
+            // A Monaco startup failure (worker, chunk, browser) must not take the
+            // whole page to the route error boundary: report it so the wrapper
+            // can swap in the Codemirror editor with the same buffer.
+            onErrorRef.current?.();
+
+            return;
+        }
 
         editor.current = instance;
 

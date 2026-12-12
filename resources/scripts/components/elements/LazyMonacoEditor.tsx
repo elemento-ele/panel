@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import type * as EditorChunk from '@/components/elements/MonacoEditor';
 import type { MonacoEditorHandle, Props as MonacoEditorProps } from '@/components/elements/MonacoEditor';
 import Spinner from '@/components/elements/Spinner';
@@ -36,14 +36,46 @@ export function loadMonacoEditor(): Promise<EditorModule> {
     return editor;
 }
 
+interface BoundaryProps {
+    onError: () => void;
+    children: React.ReactNode;
+}
+
+/** A Monaco render crash swaps in the fallback instead of the route error page. */
+class MonacoBoundary extends React.Component<BoundaryProps, { failed: boolean }> {
+    state = { failed: false };
+
+    static getDerivedStateFromError() {
+        return { failed: true };
+    }
+
+    componentDidCatch() {
+        this.props.onError();
+    }
+
+    render() {
+        return this.state.failed ? null : this.props.children;
+    }
+}
+
 /**
- * Monaco, code-split behind a dynamic import. If its chunk cannot load (offline,
- * a stale deploy), the Codemirror editor takes over with the same props instead
- * of leaving the file uneditable.
+ * Monaco, code-split behind a dynamic import. If its chunk cannot load, or it
+ * crashes starting/rendering (offline, a stale deploy, a worker failure), the
+ * Codemirror editor takes over with the same props instead of leaving the file
+ * uneditable or landing on the route error boundary.
  */
 const LazyMonacoEditor = (props: MonacoEditorProps) => {
     const [loaded, setLoaded] = useState<EditorModule | null>(null);
     const [fallback, setFallback] = useState<{ component: FallbackEditor } | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+
+    const loadFallbackEditor = useCallback(() => {
+        void loadFallback().then(
+            (component) => setFallback({ component }),
+            () => setFailed(true)
+        );
+    }, []);
 
     useEffect(() => {
         let live = true;
@@ -55,23 +87,40 @@ const LazyMonacoEditor = (props: MonacoEditorProps) => {
                 }
             },
             () => {
-                void loadFallback().then((component) => {
-                    if (live) {
-                        setFallback({ component });
-                    }
-                });
+                if (live) {
+                    loadFallbackEditor();
+                }
             }
         );
 
         return () => {
             live = false;
         };
-    }, []);
+    }, [attempt, loadFallbackEditor]);
 
     if (fallback) {
         const Fallback = fallback.component;
 
         return <Fallback {...props} />;
+    }
+
+    if (failed) {
+        return (
+            <div className={cn(editorContainerClass, props.className, 'flex items-center justify-center gap-3 p-6')}>
+                <p className='text-sm text-muted-foreground'>The editor could not be loaded.</p>
+                <button
+                    type='button'
+                    className='rounded-sm border border-border px-3 py-1.5 text-sm text-foreground'
+                    onClick={() => {
+                        setFailed(false);
+                        setLoaded(null);
+                        setAttempt((value) => value + 1);
+                    }}
+                >
+                    Retry
+                </button>
+            </div>
+        );
     }
 
     if (!loaded) {
@@ -84,7 +133,11 @@ const LazyMonacoEditor = (props: MonacoEditorProps) => {
 
     const { default: Editor } = loaded;
 
-    return <Editor {...props} />;
+    return (
+        <MonacoBoundary onError={loadFallbackEditor}>
+            <Editor {...props} onError={loadFallbackEditor} />
+        </MonacoBoundary>
+    );
 };
 
 export default LazyMonacoEditor;

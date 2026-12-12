@@ -366,3 +366,61 @@ it('shows a file that cannot be loaded as an error with a way back', async () =>
     expect(await screen.findByRole('button', { name: 'Go back' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Save Content' })).not.toBeInTheDocument();
 });
+
+it('opens server.properties in the editor with the production listing shape (octet-stream mime)', async () => {
+    // Live Wings listing: no mime for .properties, panel defaults it to
+    // application/octet-stream. The editor must still open with content+save.
+    loaded.http.defaults.adapter = async (config) => {
+        const url = new URL(config.url!, 'https://panel.test');
+        const file = url.searchParams.get('file') ?? (config.params as { file?: string } | undefined)?.file ?? null;
+
+        requests.push({ method: config.method!, path: url.pathname, file, body: config.data });
+        if (url.pathname.endsWith('/files/list')) {
+            return {
+                data: {
+                    object: 'list',
+                    data: [
+                        {
+                            object: 'file_object',
+                            attributes: {
+                                name: 'server.properties',
+                                mode: '-rw-r--r--',
+                                mode_bits: '644',
+                                size: 1187,
+                                is_file: true,
+                                is_symlink: false,
+                                mimetype: 'application/octet-stream',
+                                created_at: '2026-12-12T00:00:00+00:00',
+                                modified_at: '2026-12-12T00:00:00+00:00',
+                            },
+                        },
+                    ],
+                },
+                config,
+                status: 200,
+                statusText: 'OK',
+                headers: {},
+            };
+        }
+
+        return {
+            data: url.pathname.endsWith('/files/contents') ? 'motd=Hostimet\nmax-players=20' : '',
+            config,
+            status: 200,
+            statusText: 'OK',
+            headers: {},
+        };
+    };
+
+    open('/server/test-server/files/edit#/server.properties');
+
+    expect(await screen.findByLabelText('Native buffer')).toHaveValue('motd=Hostimet\nmax-players=20');
+    expect(screen.getByRole('button', { name: 'Save Content' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Download/ })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Native buffer'), { target: { value: 'motd=Edited' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Content' }));
+    await waitFor(() =>
+        expect(writes()).toEqual([expect.objectContaining({ file: '/server.properties', body: 'motd=Edited' })])
+    );
+});

@@ -33,3 +33,40 @@ it('falls back to the Codemirror editor when the Monaco chunk cannot load', asyn
 
     expect(await screen.findByText('Codemirror: alpha')).toBeVisible();
 });
+
+it('falls back to Codemirror when Monaco crashes rendering, not the route error boundary', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.doMock('@/components/elements/MonacoEditor', () => ({
+        default: () => {
+            throw new Error('monaco render crashed');
+        },
+    }));
+    vi.doMock('@/components/elements/LazyCodemirrorEditor', () => ({
+        default: (props: { initialContent?: string }) => <div>Codemirror: {props.initialContent}</div>,
+    }));
+    const { default: LazyMonacoEditor } = await import('./LazyMonacoEditor');
+
+    render(<LazyMonacoEditor initialContent='motd=hi' mode='text/x-properties' onContentSaved={vi.fn()} />);
+
+    expect(await screen.findByText('Codemirror: motd=hi')).toBeVisible();
+});
+
+it('falls back to Codemirror when Monaco reports a startup failure via onError', async () => {
+    const { useEffect } = await import('react');
+
+    vi.doMock('@/components/elements/MonacoEditor', () => ({
+        default: function BrokenMonaco(props: { onError?: () => void }) {
+            useEffect(() => props.onError?.(), [props]);
+
+            return <div>Monaco broken</div>;
+        },
+    }));
+    vi.doMock('@/components/elements/LazyCodemirrorEditor', () => ({
+        default: (props: { initialContent?: string }) => <div>Codemirror: {props.initialContent}</div>,
+    }));
+    const { default: LazyMonacoEditor } = await import('./LazyMonacoEditor');
+
+    render(<LazyMonacoEditor initialContent='motd=hi' mode='text/x-properties' onContentSaved={vi.fn()} />);
+
+    expect(await screen.findByText('Codemirror: motd=hi')).toBeVisible();
+});
