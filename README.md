@@ -1,90 +1,83 @@
 <p align="center">
-  <a href="https://pterodactyl.io">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
-      <img alt="Pterodactyl" src=".github/assets/logo-light.svg" height="72">
-    </picture>
-  </a>
+  <img alt="Hostimet Panel dashboard" src=".github/assets/hostimet/01-dashboard.webp" width="100%">
 </p>
 
-![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/pterodactyl/panel/ci.yaml?label=Tests&style=for-the-badge&branch=2.0-develop)
-![Discord](https://img.shields.io/discord/122900397965705216?label=Discord&logo=Discord&logoColor=white&style=for-the-badge)
-![GitHub Releases](https://img.shields.io/github/downloads/pterodactyl/panel/latest/total?style=for-the-badge)
-![GitHub contributors](https://img.shields.io/github/contributors/pterodactyl/panel?style=for-the-badge)
+<h1 align="center">Hostimet Panel</h1>
 
-# Pterodactyl Panel
+<p align="center">
+  <strong>Game and cloud hosting panel — Pterodactyl v2, rebuilt the Hostimet way.</strong><br>
+  Dark navy/black theme, flat orange accent, real Minecraft features. No fake buttons.
+</p>
 
-Pterodactyl® is a free, open-source game server management panel built with PHP, React, and Go. Designed with security
-in mind, Pterodactyl runs all game servers in isolated Docker containers while exposing a beautiful and intuitive
-UI to end users.
+---
 
-Stop settling for less. Make game servers a first class citizen on your platform.
+## What is this?
 
-[![Watch: Introducing Pterodactyl v2](.github/assets/v2-video.jpg)](https://www.youtube.com/watch?v=1ER4kv0jVEU)
+Hostimet Panel is our fork of [Pterodactyl Panel v2](https://github.com/pterodactyl/panel)
+(`2.0-develop`) with a full Hostimet theme and real Minecraft server features
+built on top. Every page is redesigned, and every feature below is wired to a
+real backend — if something is not ready, it is honestly marked disabled
+instead of pretending to work.
 
-## What's new in v2
+## Screenshots
 
-This branch (`2.0-develop`) is where Pterodactyl v2 is being built. It is under active development; the current
-stable release line lives on [`1.0-develop`](https://github.com/pterodactyl/panel/tree/1.0-develop).
+| Console | Files |
+| --- | --- |
+| ![Console](.github/assets/hostimet/03-console.webp) | ![Files](.github/assets/hostimet/06-files.webp) |
 
-* **Extension SDK** — extend the panel through a versioned API instead of editing core files, so your changes
-  survive updates. Example extensions live in [pterodactyl/extensions](https://github.com/pterodactyl/extensions).
-* **Fully modernized tech stack** — Vite, React 19, TanStack Router and Query, Tailwind 4 and Laravel 13.
-* **Brand new admin area** — the admin and client areas are now a single React application with one design.
-* **One-click egg importer** — browse the egg catalog and import directly from the panel.
-* **Theming with design tokens** — restyle the panel without rebuilding it.
-* **Still 100% free and open source** — MIT licensed, as always.
+| Plugins | Dashboard |
+| --- | --- |
+| ![Plugins](.github/assets/hostimet/14-plugins.webp) | ![Dashboard](.github/assets/hostimet/01-dashboard.webp) |
 
-## Documentation
+## Theme / UI
 
-* [Panel Documentation](https://docs.pterodactyl.io/v2/panel/getting-started)
-* [Wings Documentation](https://docs.pterodactyl.io/v2/wings/installing)
-* Or, get additional help [via Discord](https://discord.gg/pterodactyl)
+- Hostimet dark navy/black theme with flat orange accent
+- Login page — no Discord button, no fake server-status card, no demo banner
+- Dashboard — Welcome back card, search, server cards with Online/Offline,
+  IP, CPU, RAM, Disk and Manage button
+- Sidebar with power buttons and grouped server menu
+- Redesigned pages: Account, Admin, Console, Files, Databases, Backups,
+  Network, Schedules, Users, Startup, Settings, Activity
+- Proper SVG icons, thin borders, small radius — no glow, no gradients,
+  no oval/pill controls
 
-## Sponsors
+## Minecraft features
 
-I would like to extend my sincere thanks to the following sponsors for helping fund Pterodactyl's development.
-[Interested in becoming a sponsor?](https://github.com/sponsors/pterodactyl)
+- **Versions** — install/switch Paper, Folia, Velocity, Waterfall, Purpur,
+  Vanilla, Pufferfish, BungeeCord, Mohist and Arclight from official sources,
+  with backup before jar replace, Java-version check and checksum check
+- **Plugins** — Modrinth search + real install
+- **Mods** — Modrinth search + real install
+- **Modpacks** — Modrinth `.mrpack` install
+- **Worlds** — zip upload or HTTPS zip URL, `level.dat` check, old world preserved
+- **Properties** — real `server.properties` editing
+- **Variables** — real startup variables from the API
+- **Subdomains** — backend built, gated until Cloudflare is configured in Admin
+- In-page confirm dialogs and progress/success/error toasts
 
-| Company                                                                           | About                                                                                                                                                                                                                                           |
-|-----------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [**Buildurly**](https://buildurly.com/)                                           | Buildurly is a hardware procurement company. They deliver tailored, enterprise-grade hardware solutions designed around your unique needs. From sourcing to delivery, Buildurly's white-glove service ensures a seamless, worry-free, professional experience.                                                                                                                                          |
-| [**Hosturly**](https://hosturly.com/)                                             | Hosturly is an enterprise hosting provider. They provide cost-effective, high-performance, and reliable services, including VPS, Web, Dedicated, and Colocation.                                                                                |
-| [**indifferent broccoli**](https://indifferentbroccoli.com/)                      | indifferent broccoli is a game server hosting and rental company. With them, you get top-notch computer power for your gaming sessions. They destroy lag, latency, and complexity--letting you focus on the fun stuff.                         |
-| [**Infraly, LLC**](https://infraly.co/)                                           | Infraly is an infrastructure company powering the next generation of online services. Through their brands, Infraly delivers cutting-edge solutions across multiple markets. Their vertically integrated approach provides unmatched performance, scalability, and reliability, giving our customers full control.                                                                                     |
-| [**MineStrator**](https://minestrator.com/)                                       | MineStrator is a game server hosting provider. Looking for the most high-end French hosting company for your Minecraft server? More than 24,000 members on our Discord trust us. Give us a try!                                                |
-| [**Physgun**](https://physgun.com/)                                               | Physgun is a game server hosting provider. Most providers rent rack space and rebrand a panel. At Physgun, they engineer the performance, write the features, and staff the support. Physgun truly is game hosting perfected!                   |
-| [**WISP**](https://wisp.gg/)                                                      | WISP is an industry-leading SaaS platform for game server management, designed for hosting companies, gaming organizations, and enthusiasts. WISP combines modern, intuitive interfaces with powerful tools, making server deployment and administration seamless, scalable, and efficient.                                                                                                                 |
+## Console + Files
 
+- Monaco editor, lazy-loaded only when a file is opened (CodeMirror fallback)
+- Jar/binary file click shows file info + Download, no error page
+- Console with status header, Ctrl+F search, copy, clear, follow,
+  command history and completion
 
-### Supported Games
+## Also merged
 
-Pterodactyl supports a wide variety of games by utilizing Docker containers to isolate each instance. This gives
-you the power to run game servers without bloating machines with a host of additional dependencies.
+Update checker, auto stop/start during installs, crash auto-restart with
+crash report, player list with kick/ban/op, world rollback, modpack loader
+auto-install, datapacks, resource packs, Spigot via BuildTools, Java version
+switcher, egg changer, server icon changer, MOTD editor, whitelist/ops/bans
+manager, LuckPerms helper, admin node health with bulk power actions, and
+mobile layout + PWA.
 
-Some of our core supported games include:
+## Base
 
-* Minecraft — including Paper, Sponge, Bungeecord, Waterfall, and more
-* Rust
-* Terraria
-* Teamspeak
-* Mumble
-* Team Fortress 2
-* Counter Strike: Global Offensive
-* Garry's Mod
-* ARK: Survival Evolved
+Built on Pterodactyl v2: PHP/Laravel backend, React frontend, Wings daemon,
+game servers in isolated Docker containers.
 
-In addition to our standard nest of supported games, our community is constantly pushing the limits of this software
-and there are plenty more games available provided by the community. Some of these games include:
-
-* Factorio
-* San Andreas: MP
-* Pocketmine MP
-* Squad
-* Xonotic
-* Starmade
-* Discord ATLBot, and most other Node.js/Python discord bots
-* [and many more...](https://eggs.pterodactyl.io)
+- [Panel Documentation](https://docs.pterodactyl.io/v2/panel/getting-started)
+- [Wings Documentation](https://docs.pterodactyl.io/v2/wings/installing)
 
 ## License
 
